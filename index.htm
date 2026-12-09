@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎬 Dougtuber Life - チャンネル成長シミュレーター</title>
+<style>
+    :root { --primary: #ff0050; --secondary: #ff4081; --gradient: linear-gradient(90deg, #ff0050, #ff4081); --bg-dark: #0f0f1e; --bg-mid: #1a1a2e; --bg-light: #252540; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #fff; min-height: 100vh; padding: 10px; }
+    .game-container { max-width: 900px; margin: 0 auto; background: var(--bg-dark); border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden; }
+    header { background: var(--gradient); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    header h1 { font-size: 1.3rem; }
+    .header-stats { display: flex; gap: 15px; font-size: 0.9rem; flex-wrap: wrap; }
+    .header-stats span { background: rgba(0,0,0,0.3); padding: 5px 10px; border-radius: 20px; }
+    .setup-screen { padding: 30px 20px; text-align: center; }
+    .setup-screen h2 { color: var(--secondary); margin-bottom: 20px; font-size: 1.5rem; }
+    .setup-screen input { width: 100%; max-width: 400px; padding: 12px; font-size: 1rem; border: 2px solid #444; border-radius: 8px; background: var(--bg-mid); color: #fff; margin-bottom: 20px; }
+    .setup-screen input:focus { outline: none; border-color: var(--secondary); }
+    .icon-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 10px; max-width: 500px; margin: 0 auto 20px; }
+    .icon-option { aspect-ratio: 1; background: var(--bg-mid); border: 3px solid #444; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; transition: all 0.2s; }
+    .icon-option:hover { border-color: var(--secondary); transform: scale(1.1); }
+    .icon-option.selected { border-color: var(--primary); background: #2a1a3e; box-shadow: 0 0 20px rgba(255,0,80,0.5); }
+    .btn { background: var(--gradient); color: #fff; border: none; padding: 12px 30px; font-size: 1rem; font-weight: bold; border-radius: 25px; cursor: pointer; transition: transform 0.1s, box-shadow 0.2s; margin: 5px; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255,0,80,0.4); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { background: #555; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-secondary { background: #333; }
+    .btn-danger { background: linear-gradient(90deg, #8b0000, #cc0000); font-size: 0.9rem; padding: 10px 20px; }
+    .btn-short { background: linear-gradient(90deg, #ff0050, #ff6b6b); }
+    .btn-community { background: linear-gradient(90deg, #4a90e2, #67b26f); }
+    .btn-compilation { background: linear-gradient(90deg, #9c27b0, #e91e63); }
+    .btn-sub { background: linear-gradient(90deg, #00bcd4, #2196f3); }
+    .btn-mini { background: linear-gradient(90deg, #ff8c00, #ff4081); }
+    .btn-landing { background: linear-gradient(90deg, #00bcd4, #2196f3); }
+    .btn-cyan { background: linear-gradient(90deg, #00e5ff, #00bcd4); }
+    .btn-download { background: linear-gradient(90deg, #9c27b0, #673ab7); padding: 8px 16px; font-size: 0.85rem; margin-top: 10px; border-radius: 15px; }
+    .btn-download:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(156, 39, 176, 0.4); }
+    .tabs { display: flex; background: var(--bg-mid); border-bottom: 1px solid #333; overflow-x: auto; }
+    .tab { flex: 1; min-width: 60px; padding: 10px 4px; text-align: center; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; font-size: 0.7rem; }
+    .tab:hover { background: var(--bg-light); }
+    .tab.active { border-bottom-color: var(--primary); color: var(--secondary); background: var(--bg-light); }
+    .tab-content { display: none; padding: 20px; min-height: 400px; }
+    .tab-content.active { display: block; }
+    .channel-card { background: linear-gradient(135deg, #2a1a3e, var(--bg-mid)); border-radius: 12px; padding: 20px; margin-bottom: 20px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .channel-icon-big { width: 100px; height: 100px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 3rem; border: 4px solid #fff; flex-shrink: 0; }
+    .channel-info h2 { font-size: 1.5rem; margin-bottom: 5px; }
+    .channel-info p { color: #aaa; font-size: 0.9rem; }
+    .channel-badge { display: inline-block; background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; margin-left: 8px; }
+    .channel-badge.sub { background: #00bcd4; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 15px; }
+    .stat-box { background: var(--bg-mid); padding: 15px; border-radius: 10px; text-align: center; border-left: 4px solid var(--primary); }
+    .stat-box .value { font-size: 1.4rem; font-weight: bold; color: var(--secondary); }
+    .stat-box .label { font-size: 0.75rem; color: #aaa; margin-top: 3px; }
+    .trend-banner { background: linear-gradient(90deg, #ff8c00, var(--secondary)); padding: 12px; border-radius: 10px; margin-bottom: 15px; text-align: center; font-weight: bold; }
+    .channel-manager, .creator-box { background: var(--bg-mid); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+    .channel-manager h3 { color: #00bcd4; margin-bottom: 15px; font-size: 1.1rem; }
+    .channel-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 15px; }
+    .channel-list-item { background: var(--bg-light); border: 2px solid #444; border-radius: 10px; padding: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+    .channel-list-item:hover { border-color: var(--secondary); }
+    .channel-list-item.active { border-color: var(--primary); background: #3a1a4e; box-shadow: 0 0 15px rgba(255,0,80,0.3); }
+    .channel-list-item .mini-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+    .channel-list-item .mini-info { flex: 1; min-width: 0; }
+    .channel-list-item .mini-name { font-weight: bold; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .channel-list-item .mini-subs { font-size: 0.75rem; color: #aaa; }
+    .creator-section { margin-bottom: 20px; }
+    .creator-section h3 { color: var(--secondary); margin-bottom: 10px; font-size: 1rem; }
+    .option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+    .option-btn { background: var(--bg-light); border: 2px solid #444; color: #fff; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+    .option-btn:hover { border-color: var(--secondary); }
+    .option-btn.selected { background: var(--primary); border-color: var(--secondary); }
+    .text-input { width: 100%; padding: 12px; font-size: 1rem; border: 2px solid #444; border-radius: 8px; background: var(--bg-dark); color: #fff; font-family: inherit; }
+    .text-input:focus { outline: none; border-color: var(--secondary); }
+    textarea.text-input { min-height: 100px; resize: vertical; }
+    .title-preview { background: var(--bg-dark); padding: 15px; border-radius: 8px; margin-top: 10px; font-size: 1.1rem; min-height: 50px; border-left: 4px solid var(--primary); word-break: break-word; }
+    .video-list { display: flex; flex-direction: column; gap: 10px; }
+    .video-item { background: var(--bg-mid); padding: 15px; border-radius: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; }
+    .video-thumb { width: 80px; height: 60px; background: var(--bg-light); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+    .video-thumb.short { background: linear-gradient(135deg, #ff0050, #ff6b6b); }
+    .video-thumb.community { background: linear-gradient(135deg, #4a90e2, #67b26f); }
+    .video-thumb.compilation { background: linear-gradient(135deg, #9c27b0, #e91e63); }
+    .video-thumb.fire { background: linear-gradient(135deg, #ff4500, #ff0000); animation: firePulse 1s infinite; }
+    @keyframes firePulse { 0%, 100% { box-shadow: 0 0 10px #ff4500; } 50% { box-shadow: 0 0 25px #ff0000; } }
+    .video-details h4 { margin-bottom: 5px; font-size: 0.95rem; }
+    .video-details .meta { font-size: 0.8rem; color: #aaa; }
+    .video-results { text-align: right; font-size: 0.85rem; }
+    .video-results .views { color: var(--secondary); font-weight: bold; font-size: 1rem; }
+    .used-badge { display: inline-block; background: #666; color: #ddd; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; margin-left: 5px; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+    .shop-item { background: var(--bg-mid); padding: 15px; border-radius: 10px; border: 2px solid #333; }
+    .shop-item h4 { color: var(--secondary); margin-bottom: 8px; }
+    .shop-item p { font-size: 0.85rem; color: #aaa; margin-bottom: 10px; }
+    .shop-item .level { color: #2ba640; font-size: 0.85rem; margin-bottom: 10px; }
+    .global-badge { background: #00bcd4; color: #fff; padding: 2px 6px; border-radius: 8px; font-size: 0.7rem; margin-left: 5px; display: inline-block; }
+    .community-post { background: var(--bg-mid); padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #4a90e2; }
+    .community-post .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .community-post .post-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+    .community-post .post-name { font-weight: bold; }
+    .community-post .post-time { color: #888; font-size: 0.8rem; }
+    .community-post .post-type-badge { display: inline-block; background: #4a90e2; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; margin-left: 8px; }
+    .community-post .post-text { font-size: 0.95rem; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; }
+    .community-post .post-stats { display: flex; gap: 15px; font-size: 0.85rem; color: #aaa; flex-wrap: wrap; }
+    .community-post .post-stats span { display: flex; align-items: center; gap: 4px; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 100; justify-content: center; align-items: center; padding: 20px; }
+    .modal.active { display: flex; }
+    .modal-content { background: var(--bg-mid); border-radius: 16px; padding: 25px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; border: 2px solid var(--primary); }
+    .modal-content h2 { color: var(--secondary); margin-bottom: 15px; text-align: center; }
+    .result-big { text-align: center; padding: 20px; background: var(--bg-dark); border-radius: 10px; margin-bottom: 15px; }
+    .result-big .number { font-size: 2.5rem; font-weight: bold; color: var(--secondary); }
+    .result-big .label { color: #aaa; font-size: 0.9rem; }
+    .result-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+    .result-stat { background: var(--bg-light); padding: 10px; border-radius: 8px; text-align: center; }
+    .comments-section { background: var(--bg-dark); padding: 15px; border-radius: 10px; margin-top: 10px; }
+    .comment { padding: 10px; border-bottom: 1px solid #333; font-size: 0.9rem; }
+    .comment:last-child { border-bottom: none; }
+    .comment-user { color: var(--secondary); font-weight: bold; margin-bottom: 3px; font-size: 0.8rem; }
+    .comment.fire { background: rgba(255,0,0,0.1); border-left: 3px solid #ff4500; }
+    .comment.fire .comment-user { color: #ff4500; }
+    .empty-state { text-align: center; padding: 40px; color: #666; }
+    .reset-section { margin-top: 30px; padding-top: 20px; border-top: 1px solid #333; text-align: center; }
+    .reset-section p { color: #888; font-size: 0.85rem; margin-bottom: 10px; }
+    .type-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; margin-right: 5px; }
+    .type-badge.video { background: var(--primary); }
+    .type-badge.short { background: linear-gradient(90deg, #ff0050, #ff6b6b); }
+    .type-badge.community { background: linear-gradient(90deg, #4a90e2, #67b26f); }
+    .type-badge.compilation { background: linear-gradient(90deg, #9c27b0, #e91e63); }
+    .type-badge.fire { background: linear-gradient(90deg, #ff4500, #ff0000); animation: firePulse 1s infinite; }
+    .auto-title-hint { background: rgba(255,64,129,0.1); border-left: 3px solid var(--primary); padding: 10px 15px; border-radius: 6px; font-size: 0.85rem; color: #ffccdd; margin-bottom: 15px; }
+    .compilation-hint { background: rgba(156,39,176,0.15); border-left: 3px solid #9c27b0; padding: 10px 15px; border-radius: 6px; font-size: 0.85rem; color: #e1bee7; margin-bottom: 15px; }
+    .compilation-hint strong { color: var(--secondary); }
+    .compilation-used-info { background: rgba(0,0,0,0.3); padding: 10px 15px; border-radius: 6px; font-size: 0.8rem; color: #aaa; margin-bottom: 15px; }
+    .compilation-used-info strong { color: #9c27b0; }
+    .progress-bar { background: #333; border-radius: 10px; height: 8px; overflow: hidden; margin-top: 8px; }
+    .progress-bar-fill { background: linear-gradient(90deg, #9c27b0, #e91e63); height: 100%; transition: width 0.3s; }
+    .global-money-banner { background: linear-gradient(90deg, #00bcd4, #2196f3); padding: 10px 15px; border-radius: 10px; margin-bottom: 15px; text-align: center; font-weight: bold; font-size: 0.95rem; }
+    .equipment-status { background: var(--bg-dark); padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; font-size: 0.85rem; color: #aaa; border-left: 3px solid #00bcd4; }
+    .equipment-status strong { color: #00bcd4; }
+    .settings-section { background: var(--bg-mid); padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+    .settings-section h3 { color: var(--secondary); margin-bottom: 15px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-dark); border-radius: 8px; margin-bottom: 10px; }
+    .setting-row .setting-info { flex: 1; }
+    .setting-row .setting-name { font-weight: bold; margin-bottom: 3px; }
+    .setting-row .setting-desc { font-size: 0.8rem; color: #aaa; }
+    .toggle { position: relative; width: 60px; height: 30px; background: #555; border-radius: 15px; cursor: pointer; transition: background 0.3s; flex-shrink: 0; }
+    .toggle.on { background: var(--primary); }
+    .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: transform 0.3s; }
+    .toggle.on::after { transform: translateX(30px); }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 10px; }
+    .theme-item { background: var(--bg-dark); border: 2px solid #444; border-radius: 10px; padding: 10px; cursor: pointer; transition: all 0.2s; text-align: center; }
+    .theme-item:hover:not(.locked) { border-color: var(--secondary); transform: translateY(-2px); }
+    .theme-item.selected { border-color: var(--primary); box-shadow: 0 0 15px rgba(255,0,80,0.3); }
+    .theme-item.locked { opacity: 0.5; cursor: not-allowed; }
+    .theme-item .theme-preview { width: 100%; height: 40px; border-radius: 6px; margin-bottom: 5px; }
+    .theme-item .theme-name { font-size: 0.8rem; font-weight: bold; }
+    .theme-item .theme-price { font-size: 0.7rem; color: #2ba640; }
+    .theme-item .theme-requirement { font-size: 0.7rem; color: #ff8c00; }
+    .theme-item.legendary { border: 2px solid #FF0000; position: relative; overflow: hidden; }
+    .theme-item.legendary::before { content: '✨'; position: absolute; top: 2px; right: 4px; font-size: 0.8rem; animation: legendarySparkle 1.5s infinite; }
+    @keyframes legendarySparkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.3); } }
+    .theme-item.legendary.locked { border-color: #666; opacity: 0.7; }
+    .theme-item.legendary.selected { border-color: #FF0000; box-shadow: 0 0 25px rgba(255,0,0,0.6); }
+    .fire-event { background: linear-gradient(135deg, #3a0000, #1a0000); border: 2px solid #ff4500; border-radius: 12px; padding: 20px; margin-bottom: 15px; animation: fireGlow 2s infinite; }
+    @keyframes fireGlow { 0%, 100% { box-shadow: 0 0 10px rgba(255,69,0,0.3); } 50% { box-shadow: 0 0 30px rgba(255,0,0,0.6); } }
+    .fire-event h3 { color: #ff4500; text-align: center; font-size: 1.3rem; margin-bottom: 15px; }
+    .fire-event .fire-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+    .fire-event .fire-stat { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; text-align: center; }
+    .fire-event .fire-stat .val { font-size: 1.2rem; font-weight: bold; }
+    .fire-event .fire-stat .lbl { font-size: 0.75rem; color: #aaa; }
+    .fire-event .fire-stat.negative .val { color: #ff4500; }
+    .fire-event .fire-stat.positive .val { color: #2ba640; }
+    .fire-response-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .post-type-desc { background: var(--bg-dark); padding: 10px 15px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem; color: #aaa; border-left: 3px solid #4a90e2; min-height: 40px; }
+    .post-type-desc strong { color: var(--secondary); }
+    .minigame-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .minigame-card { background: var(--bg-dark); border: 2px solid #444; border-radius: 12px; padding: 20px; text-align: center; transition: all 0.2s; }
+    .minigame-card:hover { border-color: var(--secondary); transform: translateY(-3px); box-shadow: 0 5px 20px rgba(255,0,80,0.2); }
+    .minigame-card .game-icon { font-size: 3rem; margin-bottom: 10px; }
+    .minigame-card h3 { color: var(--secondary); margin-bottom: 8px; font-size: 1.1rem; }
+    .minigame-card .game-desc { color: #aaa; font-size: 0.85rem; margin-bottom: 10px; line-height: 1.5; }
+    .minigame-card .game-price { color: #ffd700; font-weight: bold; margin-bottom: 10px; font-size: 0.9rem; }
+    .minigame-card .game-reward { color: #2ba640; font-size: 0.85rem; margin-bottom: 15px; }
+    .janken-area, .reflex-area { background: var(--bg-dark); border-radius: 12px; padding: 20px; margin: 15px 0; text-align: center; }
+    .janken-display { font-size: 5rem; margin: 20px 0; min-height: 100px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .janken-vs { font-size: 2rem; color: var(--secondary); }
+    .janken-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0; }
+    .janken-btn { background: var(--bg-light); border: 2px solid #444; color: #fff; padding: 20px; border-radius: 12px; cursor: pointer; font-size: 3rem; transition: all 0.2s; }
+    .janken-btn:hover { border-color: var(--secondary); transform: scale(1.05); }
+    .janken-btn:active { transform: scale(0.95); }
+    .janken-result { font-size: 2rem; font-weight: bold; padding: 15px; border-radius: 10px; margin: 15px 0; animation: resultPop 0.5s ease-out; }
+    .janken-result.win { background: rgba(43,166,64,0.2); border: 2px solid #2ba640; color: #2ba640; }
+    .janken-result.lose { background: rgba(255,69,0,0.2); border: 2px solid #ff4500; color: #ff4500; }
+    .janken-result.draw { background: rgba(255,215,0,0.2); border: 2px solid #ffd700; color: #ffd700; }
+    .reflex-display { width: 100%; height: 250px; border-radius: 12px; background: #ff4500; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; cursor: pointer; transition: background 0.1s; user-select: none; margin: 15px 0; }
+    .reflex-display.waiting { background: #ff4500; }
+    .reflex-display.ready { background: #2ba640; }
+    .reflex-display.result { background: var(--bg-mid); font-size: 1.5rem; }
+    .reflex-time { font-size: 3rem; font-weight: bold; color: var(--secondary); margin: 15px 0; }
+    .landing-game-container { background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 20px; border: 2px solid #00bcd4; position: relative; }
+    #landingCanvas { display: block; width: 100%; max-width: 600px; margin: 0 auto; background: linear-gradient(180deg, #000428 0%, #004e92 100%); }
+    .landing-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin: 15px auto; }
+    .landing-btn { background: var(--bg-light); border: 2px solid #444; color: #fff; padding: 15px; border-radius: 10px; cursor: pointer; font-size: 1.5rem; transition: all 0.1s; user-select: none; }
+    .landing-btn:active { background: var(--primary); transform: scale(0.95); }
+    .landing-btn.thrust { background: linear-gradient(135deg, #ff8c00, #ff4081); grid-column: 2; }
+    .landing-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 15px 0; }
+    .landing-stat { background: var(--bg-dark); padding: 10px; border-radius: 8px; text-align: center; }
+    .landing-stat .val { font-size: 1.2rem; font-weight: bold; color: var(--secondary); }
+    .landing-stat .lbl { font-size: 0.75rem; color: #aaa; }
+    .landing-stat.danger .val { color: #ff4500; }
+    .landing-stat.safe .val { color: #2ba640; }
+    .landing-judge { background: var(--bg-dark); border-radius: 10px; padding: 15px; margin: 15px 0; border: 2px solid #444; }
+    .landing-judge h4 { color: var(--secondary); margin-bottom: 10px; font-size: 0.95rem; text-align: center; }
+    .judge-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg-mid); border-radius: 6px; margin-bottom: 6px; font-size: 0.9rem; }
+    .judge-row .label { color: #aaa; }
+    .judge-row .value { font-weight: bold; }
+    .judge-row .status { font-size: 1.2rem; font-weight: bold; }
+    .judge-row .status.ok { color: #2ba640; }
+    .judge-row .status.ng { color: #ff4500; }
+    .landing-result { text-align: center; padding: 25px; border-radius: 12px; margin: 15px 0; font-size: 1.3rem; font-weight: bold; animation: resultPop 0.5s ease-out; }
+    @keyframes resultPop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .landing-result.success { background: linear-gradient(135deg, rgba(43,166,64,0.3), rgba(76,175,80,0.2)); border: 3px solid #2ba640; color: #2ba640; font-size: 1.8rem; }
+    .landing-result.fail { background: linear-gradient(135deg, rgba(255,69,0,0.3), rgba(244,67,54,0.2)); border: 3px solid #ff4500; color: #ff4500; }
+    .landing-result .sub-text { font-size: 0.9rem; color: #aaa; margin-top: 10px; font-weight: normal; }
+    .big-success-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 5rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 30px rgba(255,215,0,0.8), 0 0 60px rgba(255,215,0,0.4); animation: bigSuccessAnim 1.5s ease-out forwards; pointer-events: none; z-index: 10; }
+    @keyframes bigSuccessAnim { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 30% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; } 70% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0; } }
+    .minigame-history { background: var(--bg-dark); padding: 15px; border-radius: 10px; margin-top: 15px; }
+    .minigame-history h4 { color: var(--secondary); margin-bottom: 10px; }
+    .history-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .history-stat { background: var(--bg-mid); padding: 10px; border-radius: 8px; text-align: center; }
+    .history-stat .val { font-size: 1.3rem; font-weight: bold; color: var(--secondary); }
+    .history-stat .lbl { font-size: 0.75rem; color: #aaa; margin-top: 3px; }
+    .decay-warning { background: linear-gradient(90deg, #8b0000, #cc0000); padding: 12px 15px; border-radius: 10px; margin-bottom: 15px; text-align: center; font-weight: bold; font-size: 0.9rem; animation: warningPulse 2s infinite; }
+    @keyframes warningPulse { 0%, 100% { box-shadow: 0 0 10px rgba(255,0,0,0.3); } 50% { box-shadow: 0 0 20px rgba(255,0,0,0.6); } }
+    .awards-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-top: 20px; }
+    .award-card { background: var(--bg-mid); border-radius: 12px; padding: 15px; border: 2px solid #444; transition: all 0.3s; }
+    .award-card.unlocked { border-color: #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.3); }
+    .award-card.locked { opacity: 0.5; filter: grayscale(80%); }
+    .award-shield { width: 100%; height: 200px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; margin-bottom: 10px; border: 3px solid rgba(255,255,255,0.3); }
+    .award-shield.silver { background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 50%, #a0a0a0 100%); }
+    .award-shield.gold { background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #b8860b 100%); }
+    .award-shield.blue { background: linear-gradient(135deg, #1e5799 0%, #2989d8 50%, #1e5799 100%); }
+    .award-shield.red { background: linear-gradient(135deg, #8b0000 0%, #cc0000 50%, #8b0000 100%); }
+    .award-shield.black { background: linear-gradient(135deg, #1a1a1a 0%, #333333 50%, #0a0a0a 100%); }
+    .award-shield.purple { background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 50%, #311b92 100%); }
+    .award-shield .channel-name { position: absolute; top: 15px; left: 20px; font-size: 1.1rem; font-weight: bold; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); z-index: 2; }
+    .award-shield .big-d { font-size: 8rem; font-weight: bold; color: #fff; text-shadow: 3px 3px 6px rgba(0,0,0,0.5); line-height: 1; z-index: 1; }
+    .award-shield.silver .big-d, .award-shield.gold .big-d { color: #333; text-shadow: 1px 1px 2px rgba(255,255,255,0.5); }
+    .award-shield .subs-text { position: absolute; bottom: 15px; left: 0; right: 0; text-align: center; font-size: 1.1rem; font-weight: bold; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.7); z-index: 2; }
+    .award-shield.silver .subs-text, .award-shield.gold .subs-text { color: #333; text-shadow: 1px 1px 2px rgba(255,255,255,0.5); }
+    .award-info { text-align: center; }
+    .award-info .award-name { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; }
+    .award-info .award-requirement { font-size: 0.85rem; color: #aaa; }
+    .award-info .award-status { font-size: 0.85rem; margin-top: 5px; font-weight: bold; }
+    .award-info .award-status.unlocked { color: #2ba640; }
+    .award-info .award-status.locked { color: #ff4500; }
+    .awards-header { text-align: center; margin-bottom: 20px; }
+    .awards-header h2 { color: #ffd700; font-size: 1.8rem; margin-bottom: 10px; }
+    .awards-header p { color: #aaa; font-size: 0.9rem; }
+    .awards-channel-selector { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+    .awards-channel-btn { background: var(--bg-light); border: 2px solid #444; color: #fff; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+    .awards-channel-btn:hover { border-color: var(--secondary); }
+    .awards-channel-btn.active { background: var(--primary); border-color: var(--secondary); }
+    @media (max-width: 600px) {
+        .video-item { grid-template-columns: 1fr; }
+        .video-thumb { width: 100%; height: 80px; }
+        .video-results { text-align: left; }
+        .tab { font-size: 0.75rem; padding: 10px 5px; min-width: 60px; }
+        .landing-stats { grid-template-columns: repeat(2, 1fr); }
+        .janken-display { font-size: 3rem; gap: 15px; }
+        .janken-btn { font-size: 2rem; padding: 15px; }
+        .award-shield .big-d { font-size: 6rem; }
+    }
+</style>
+</head>
+<body>
+<div class="game-container">
+    <header>
+        <h1>🎬 Dougtuber Life</h1>
+        <div class="header-stats" id="headerStats" style="display:none;">
+            <span>💰 <span id="hMoney">0</span>円</span>
+            <span>👥 <span id="hSubs">0</span>人</span>
+            <span>📅 <span id="hWeek">1</span>週目</span>
+        </div>
+    </header>
+    <div id="setupScreen" class="setup-screen">
+        <h2>🌟 新しいチャンネルを始めよう！</h2>
+        <p style="margin-bottom:20px; color:#aaa;">チャンネル名を決めて、アイコンを選ぼう</p>
+        <input type="text" id="channelNameInput" placeholder="チャンネル名を入力..." maxlength="20">
+        <h3 style="margin:20px 0 10px; color:var(--secondary);">アイコンを選ぼう</h3>
+        <div class="icon-picker" id="iconPicker"></div>
+        <button class="btn" id="startBtn" disabled>チャンネル開設！</button>
+    </div>
+    <div id="gameScreen" style="display:none;">
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">📊 ホーム</div>
+            <div class="tab" data-tab="video">🎥 動画</div>
+            <div class="tab" data-tab="short">⚡ ショート</div>
+            <div class="tab" data-tab="compilation">📦 総集編</div>
+            <div class="tab" data-tab="community">💬 コミュニティ</div>
+            <div class="tab" data-tab="history">📜 履歴</div>
+            <div class="tab" data-tab="shop">🛒 ショップ</div>
+            <div class="tab" data-tab="minigame">🎮 ミニゲーム</div>
+            <div class="tab" data-tab="awards">🏆 アワード</div>
+            <div class="tab" data-tab="settings">⚙️ 設定</div>
+        </div>
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="channel-manager">
+                <h3>📺 チャンネル管理 <span style="font-size:0.8rem; color:#aaa;">（最大3チャンネル）</span></h3>
+                <div class="channel-list" id="channelList"></div>
+                <button class="btn btn-sub" id="addChannelBtn" onclick="openAddChannelModal()">+ サブチャンネル作成</button>
+            </div>
+            <div class="channel-card">
+                <div class="channel-icon-big" id="dashIcon"></div>
+                <div class="channel-info">
+                    <h2 id="dashName">チャンネル名<span class="channel-badge" id="channelBadge">メイン</span></h2>
+                    <p id="dashDesc">登録者0人からのスタート。</p>
+                </div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-box"><div class="value" id="statSubs">0</div><div class="label">登録者数</div></div>
+                <div class="stat-box"><div class="value" id="statViews">0</div><div class="label">総再生数</div></div>
+                <div class="stat-box"><div class="value" id="statMoney">0</div><div class="label">所持金（共通）</div></div>
+                <div class="stat-box"><div class="value" id="statVideos">0</div><div class="label">投稿数</div></div>
+            </div>
+            <div class="trend-banner" style="margin-top:20px;">🔥 今週のトレンド：<span id="trendGenre">なし</span></div>
+            <div id="decayWarning" class="decay-warning" style="display:none;"></div>
+            <div style="text-align:center; margin-top:20px;"><button class="btn btn-secondary" onclick="nextWeek()">⏭️ 来週に進む</button></div>
+            <div class="reset-section">
+                <p>⚠️ 注意：リセットすると全てのデータが消えます</p>
+                <button class="btn btn-danger" onclick="confirmReset()">🗑️ データをリセット</button>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-video">
+            <div class="creator-box">
+                <h2 style="color:var(--secondary); margin-bottom:15px;">🎬 新しい動画を投稿</h2>
+                <p style="color:#aaa; margin-bottom:15px; font-size:0.9rem;">※制作費 <span style="color:var(--secondary); font-weight:bold;">50円</span></p>
+                <div class="auto-title-hint">💡 ジャンルと要素を選んでね！タイトルは自動で生成されます</div>
+                <div class="creator-section"><h3>① ジャンル（必須）</h3><div class="option-grid" id="genreOptions"></div></div>
+                <div class="creator-section"><h3>② タイトル要素（1〜3つ選択）</h3><div class="option-grid" id="titleOptions"></div></div>
+                <div class="creator-section"><h3>③ サムネイル（必須）</h3><div class="option-grid" id="thumbOptions"></div></div>
+                <div class="creator-section"><h3>📝 生成されるタイトル</h3><div class="title-preview" id="titlePreview">ジャンルと要素を選んでね...</div></div>
+                <div style="text-align:center; margin-top:20px;"><button class="btn" id="publishVideoBtn" disabled onclick="publishVideo()">📤 投稿する（50円）</button></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-short">
+            <div class="creator-box">
+                <h2 style="color:var(--secondary); margin-bottom:15px;">⚡ ショート動画を投稿</h2>
+                <p style="color:#aaa; margin-bottom:15px; font-size:0.9rem;">※制作費 <span style="color:var(--secondary); font-weight:bold;">20円</span></p>
+                <div class="auto-title-hint">💡 ジャンルと絵文字を選んでね！</div>
+                <div class="creator-section"><h3>① ジャンル（必須）</h3><div class="option-grid" id="shortGenreOptions"></div></div>
+                <div class="creator-section"><h3>② 絵文字スタンプ（必須）</h3><div class="option-grid" id="shortEmojiOptions"></div></div>
+                <div class="creator-section"><h3>📝 生成されるタイトル</h3><div class="title-preview" id="shortPreview">ジャンルと絵文字を選んでね...</div></div>
+                <div style="text-align:center; margin-top:20px;"><button class="btn btn-short" id="publishShortBtn" disabled onclick="publishShort()">⚡ ショートを投稿（20円）</button></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-compilation">
+            <div class="creator-box">
+                <h2 style="color:#9c27b0; margin-bottom:15px;">📦 総集編を投稿</h2>
+                <p style="color:#aaa; margin-bottom:15px; font-size:0.9rem;">※制作費 <span style="color:#9c27b0; font-weight:bold;">100円</span></p>
+                <div class="compilation-hint">
+                    ⚠️ <strong>総集編には「まだ使われていない動画」が5本必要です</strong><br>
+                    未使用の動画：<strong id="compilationProgress">0</strong> / 5本
+                    <div class="progress-bar"><div class="progress-bar-fill" id="compilationProgressBar" style="width: 0%;"></div></div>
+                </div>
+                <div class="compilation-used-info" id="compilationUsedInfo"></div>
+                <div class="creator-section"><h3>📝 生成されるタイトル</h3><div class="title-preview" id="compilationPreview">未使用動画5本を集めると総集編が作成できます...</div></div>
+                <div style="text-align:center; margin-top:20px;"><button class="btn btn-compilation" id="publishCompilationBtn" disabled onclick="publishCompilation()">📦 総集編を投稿（100円）</button></div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-community">
+            <div class="creator-box" style="margin-bottom:20px;">
+                <h2 style="color:#4a90e2; margin-bottom:15px;">💬 コミュニティ投稿</h2>
+                <p style="color:#aaa; margin-bottom:20px; font-size:0.9rem;">※無料 ・ ファンとの交流で登録者維持・増加</p>
+                <div class="auto-title-hint" style="background:rgba(74,144,226,0.1); border-left-color:#4a90e2; color:#a8d4ff;">💡 ジャンルと投稿タイプを選んで、ファンと交流しよう！</div>
+                <div class="creator-section"><h3>① ジャンル（必須）</h3><div class="option-grid" id="communityGenreOptions"></div></div>
+                <div class="creator-section"><h3>② 投稿タイプ（必須）</h3><div class="option-grid" id="postTypeOptions"></div><div class="post-type-desc" id="postTypeDesc">投稿タイプを選ぶと効果が表示されます...</div></div>
+                <div class="creator-section"><h3>③ 投稿内容（自由に入力）</h3><textarea class="text-input" id="communityTextInput" placeholder="ファンに伝えたいことを書こう..."></textarea></div>
+                <div class="creator-section"><h3>④ 絵文字スタンプ（1つ選択）</h3><div class="option-grid" id="communityEmojiOptions"></div></div>
+                <div class="creator-section"><h3>📝 プレビュー</h3><div class="title-preview" id="communityPreview">ジャンル・タイプ・内容を入力してね...</div></div>
+                <div style="text-align:center; margin-top:20px;"><button class="btn btn-community" id="postCommunityBtn" disabled onclick="postCommunity()">📢 投稿する（無料）</button></div>
+            </div>
+            <h3 style="color:#4a90e2; margin-bottom:15px;">📜 過去のコミュニティ投稿</h3>
+            <div id="communityList"></div>
+        </div>
+        <div class="tab-content" id="tab-history">
+            <h2 style="color:var(--secondary); margin-bottom:15px;">📜 投稿履歴</h2>
+            <div id="videoList" class="video-list"><div class="empty-state">まだ投稿がありません</div></div>
+        </div>
+        <div class="tab-content" id="tab-shop">
+            <div class="global-money-banner">💰 共通資金：<span id="shopMoneyDisplay">0</span>円（メイン・サブ共通）</div>
+            <div class="equipment-status">🛠️ <strong>機材は全チャンネル共通</strong>です</div>
+            <h2 style="color:var(--secondary); margin-bottom:15px;">🛒 機材・スキル強化（12種類）</h2>
+            <p style="color:#aaa; margin-bottom:20px; font-size:0.9rem;">機材を強化するとクオリティが上がる！</p>
+            <div id="shopGrid" class="shop-grid"></div>
+        </div>
+        <div class="tab-content" id="tab-minigame">
+            <h2 style="color:#ff8c00; margin-bottom:15px;">🎮 ミニゲーム</h2>
+            <p style="color:#aaa; margin-bottom:20px; font-size:0.9rem;">ゲーム内通貨を使ってミニゲームに挑戦しよう！</p>
+            <div class="minigame-grid" id="minigameSelect">
+                <div class="minigame-card">
+                    <div class="game-icon">🪨📄✂️</div>
+                    <h3>じゃんけんゲーム</h3>
+                    <div class="game-desc">AIとじゃんけんして勝利しよう！</div>
+                    <div class="game-price">💰 参加費: 100円</div>
+                    <div class="game-reward">🏆 勝ち: +300円 / あいこ: +100円 / 負け: -100円</div>
+                    <button class="btn btn-mini" onclick="startJanken()">🪨📄✂️ じゃんけん開始</button>
+                </div>
+                <div class="minigame-card">
+                    <div class="game-icon">⚡</div>
+                    <h3>反射神経ゲーム</h3>
+                    <div class="game-desc">画面が緑になったら即タップ！</div>
+                    <div class="game-price">💰 参加費: 150円</div>
+                    <div class="game-reward">🏆 0.3秒以下: +500円 / 0.5秒以下: +300円 / その他: +150円</div>
+                    <button class="btn btn-mini" onclick="startReflex()">⚡ 反射神経開始</button>
+                </div>
+                <div class="minigame-card">
+                    <div class="game-icon">🚀</div>
+                    <h3>着陸ゲーム</h3>
+                    <div class="game-desc">宇宙船をパッドに安全に着陸させよう！</div>
+                    <div class="game-price">💰 参加費: <strong style="color:#2ba640;">無料</strong></div>
+                    <div class="game-reward">🏆 成功: +500円 / 失敗: -200円</div>
+                    <button class="btn btn-landing" onclick="showLandingGame()">🚀 着陸ゲーム開始</button>
+                </div>
+            </div>
+            <div id="jankenGame" style="display:none;">
+                <div class="creator-box">
+                    <h2 style="color:#ff8c00; margin-bottom:15px;">🪨📄✂️ じゃんけんゲーム</h2>
+                    <p style="color:#aaa; margin-bottom:15px;">参加費: <strong style="color:#ffd700;">100円</strong></p>
+                    <div class="janken-area">
+                        <div class="janken-display">
+                            <div id="playerHand">❓</div>
+                            <div class="janken-vs">VS</div>
+                            <div id="aiHand">❓</div>
+                        </div>
+                        <div id="jankenMessage" style="color:#aaa; font-size:1.1rem; margin:10px 0;">手を選んでください！</div>
+                        <div class="janken-buttons" id="jankenButtons">
+                            <button class="janken-btn" onclick="playJanken('guu')">🪨<br><small>グー</small></button>
+                            <button class="janken-btn" onclick="playJanken('choki')">✂️<br><small>チョキ</small></button>
+                            <button class="janken-btn" onclick="playJanken('paa')">📄<br><small>パー</small></button>
+                        </div>
+                        <div id="jankenResult"></div>
+                        <div style="margin-top:15px;"><button class="btn btn-secondary" onclick="backToMinigame()">🔙 ミニゲーム一覧に戻る</button></div>
+                    </div>
+                </div>
+            </div>
+            <div id="reflexGame" style="display:none;">
+                <div class="creator-box">
+                    <h2 style="color:#ff8c00; margin-bottom:15px;">⚡ 反射神経ゲーム</h2>
+                    <p style="color:#aaa; margin-bottom:15px;">参加費: <strong style="color:#ffd700;">150円</strong></p>
+                    <div class="reflex-area">
+                        <div id="reflexMessage" style="color:#aaa; font-size:1.1rem; margin-bottom:15px;">画面が<strong style="color:#2ba640;">緑</strong>になったらタップ！</div>
+                        <div class="reflex-display waiting" id="reflexDisplay" onclick="tapReflex()">スタートボタンを押してね</div>
+                        <div id="reflexTimeDisplay" class="reflex-time" style="display:none;"></div>
+                        <div id="reflexResult"></div>
+                        <div style="margin-top:15px;">
+                            <button class="btn btn-mini" id="reflexStartBtn" onclick="initReflex()">🎯 開始（150円）</button>
+                            <button class="btn btn-secondary" onclick="backToMinigame()">🔙 ミニゲーム一覧に戻る</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="landingGame" style="display:none;">
+                <div class="creator-box">
+                    <h2 style="color:#00bcd4; margin-bottom:15px;">🚀 着陸ゲーム</h2>
+                    <p style="color:#aaa; margin-bottom:15px;">参加費: <strong style="color:#2ba640;">無料</strong> / 成功で<strong style="color:#2ba640;">+500円</strong>、失敗で<strong style="color:#ff4500;">-200円</strong></p>
+                    <div class="landing-game-container"><canvas id="landingCanvas" width="600" height="400"></canvas></div>
+                    <div class="landing-judge">
+                        <h4>🎯 クリア条件（すべて✅が必要）</h4>
+                        <div class="judge-row"><span class="label">📍 位置</span><span class="value" id="judgePos">-</span><span class="status" id="judgePosStatus">-</span></div>
+                        <div class="judge-row"><span class="label">⬇️ 垂直速度</span><span class="value" id="judgeVSpeed">-</span><span class="status" id="judgeVSpeedStatus">-</span></div>
+                        <div class="judge-row"><span class="label">↔️ 水平速度</span><span class="value" id="judgeHSpeed">-</span><span class="status" id="judgeHSpeedStatus">-</span></div>
+                        <div class="judge-row"><span class="label">⛽ 燃料</span><span class="value" id="judgeFuel">-</span><span class="status" id="judgeFuelStatus">-</span></div>
+                    </div>
+                    <div class="landing-stats">
+                        <div class="landing-stat"><div class="val" id="landAltitude">0</div><div class="lbl">高度 (m)</div></div>
+                        <div class="landing-stat" id="landSpeedStat"><div class="val" id="landSpeed">0</div><div class="lbl">速度 (m/s)</div></div>
+                        <div class="landing-stat"><div class="val" id="landFuel">150</div><div class="lbl">燃料 (%)</div></div>
+                        <div class="landing-stat"><div class="val" id="landScore">0</div><div class="lbl">成功回数</div></div>
+                    </div>
+                    <div class="landing-controls">
+                        <div></div>
+                        <button class="landing-btn thrust" id="btnThrust">🔥</button>
+                        <div></div>
+                        <button class="landing-btn" id="btnLeft">⬅️</button>
+                        <div></div>
+                        <button class="landing-btn" id="btnRight">➡️</button>
+                    </div>
+                    <div style="text-align:center; margin-top:15px;">
+                        <button class="btn btn-landing" id="startLandingBtn" onclick="startLandingGame()">🚀 ゲーム開始</button>
+                        <button class="btn btn-cyan" id="retryLandingBtn" onclick="retryLandingGame()" style="display:none;">🔁 もう一回</button>
+                        <button class="btn btn-secondary" onclick="backToMinigame()">🔙 ミニゲーム一覧に戻る</button>
+                    </div>
+                    <div id="landingResult" style="display:none;"></div>
+                </div>
+            </div>
+            <div class="minigame-history">
+                <h4>📊 ミニゲーム戦績</h4>
+                <div class="history-stats">
+                    <div class="history-stat"><div class="val" id="jankenWins">0</div><div class="lbl">🪨 じゃんけん勝利</div></div>
+                    <div class="history-stat"><div class="val" id="reflexBest">-</div><div class="lbl">⚡ 反射神経ベスト</div></div>
+                    <div class="history-stat"><div class="val" id="landingSuccessCount">0</div><div class="lbl">🚀 着陸成功</div></div>
+                    <div class="history-stat"><div class="val" id="miniGameProfit">0</div><div class="lbl">💰 累計収支</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-awards">
+            <div class="awards-header">
+                <h2>🏆 ダグチューブアワード</h2>
+                <p>登録者数の milestones を達成すると盾がもらえます！<br>獲得した盾は画像としてダウンロードできます。</p>
+            </div>
+            <div class="awards-channel-selector" id="awardsChannelSelector"></div>
+            <div class="awards-container" id="awardsContainer"></div>
+        </div>
+        <div class="tab-content" id="tab-settings">
+            <div class="settings-section">
+                <h3>🔥 炎上設定</h3>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-name">炎上イベント <span style="color:#ff4500; font-size:0.8rem;">（5%の確率）</span></div>
+                        <div class="setting-desc">ON: 投稿時に5%の確率で炎上発生<br>OFF: 炎上しない</div>
+                    </div>
+                    <div class="toggle" id="fireToggle" onclick="toggleFire()"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>📉 登録者減少設定</h3>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-name">登録者減少システム</div>
+                        <div class="setting-desc">ON: 以下の条件で登録者が減少します<br>• <strong style="color:#ff4500;">炎上時</strong>: 超人気（100万人以上）の場合のみ減少<br>• <strong style="color:#ff4500;">4週間未投稿</strong>: 登録者の10分の1が減少</div>
+                    </div>
+                    <div class="toggle" id="decayToggle" onclick="toggleDecay()"></div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>🔊 効果音設定</h3>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-name">効果音（SE）</div>
+                        <div class="setting-desc">ON: ボタン操作やゲーム結果などの効果音を再生<br>OFF: 無音</div>
+                    </div>
+                    <div class="toggle" id="seToggle" onclick="toggleSE()"></div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-name">テスト再生</div>
+                        <div class="setting-desc">効果音のサンプルを再生します</div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="testSE()" style="padding:8px 16px; font-size:0.85rem;">🔊 テスト</button>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>🎨 テーマカラー</h3>
+                <p style="color:#aaa; font-size:0.85rem; margin-bottom:10px;">ゲーム全体の見た目を変更できます</p>
+                <h4 style="color:#aaa; font-size:0.9rem; margin:15px 0 8px;">🆓 無料テーマ</h4>
+                <div class="theme-grid" id="freeThemeGrid"></div>
+                <h4 style="color:#aaa; font-size:0.9rem; margin:15px 0 8px;">💰 有料テーマ</h4>
+                <div class="theme-grid" id="paidThemeGrid"></div>
+                <h4 style="color:#aaa; font-size:0.9rem; margin:15px 0 8px;">🏆 登録者報酬テーマ</h4>
+                <div class="theme-grid" id="rewardThemeGrid"></div>
+                <h4 style="color:#FF0000; font-size:0.9rem; margin:15px 0 8px;">✨ 幻のテーマ <span style="font-size:0.75rem; color:#aaa;">（？？？）</span></h4>
+                <div class="theme-grid" id="legendaryThemeGrid"></div>
+            </div>
+            <div class="settings-section">
+                <h3>ℹ️ ゲーム情報</h3>
+                <div style="font-size:0.85rem; color:#aaa; line-height:1.8;">
+                    <div>🎮 Dougtuber Life v7.9</div>
+                    <div>📊 総プレイ時間：約<span id="playTime">0</span>週</div>
+                    <div>📹 総投稿数：<span id="totalPosts">0</span>本</div>
+                    <div>🔥 炎上回数：<span id="fireCount">0</span>回</div>
+                    <div>🏆 獲得アワード数：<span id="awardsCount" style="color:#ffd700;">0</span>個</div>
+                    <div>👥 1動画あたりの最大登録者増加：<span style="color:#ffd700;">10億人</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal" id="resultModal"><div class="modal-content"><h2 id="resultTitle">📊 結果</h2><div class="result-big"><div class="number" id="resultViews">0</div><div class="label" id="resultViewsLabel">再生数</div></div><div class="result-stats"><div class="result-stat"><div style="font-size:1.3rem; color:var(--secondary);" id="resultLikes">0</div><div style="font-size:0.8rem; color:#aaa;" id="resultLikesLabel">高評価</div></div><div class="result-stat"><div style="font-size:1.3rem; color:var(--secondary);" id="resultSubs">+0</div><div style="font-size:0.8rem; color:#aaa;">新規登録者</div></div><div class="result-stat"><div style="font-size:1.3rem; color:#2ba640;" id="resultMoney">+0</div><div style="font-size:0.8rem; color:#aaa;">収入</div></div><div class="result-stat"><div style="font-size:1.3rem;" id="resultRating">-</div><div style="font-size:0.8rem; color:#aaa;">評価</div></div></div><div class="comments-section"><h3 style="color:var(--secondary); margin-bottom:10px;" id="commentsTitle">💬 コメント</h3><div id="resultComments"></div></div><div style="text-align:center; margin-top:15px;"><button class="btn" onclick="closeModal()">OK</button></div></div></div>
+<div class="modal" id="fireModal"><div class="modal-content"><div class="fire-event"><h3>🔥 炎上しました！ 🔥</h3><p style="text-align:center; color:#ff8c8c; margin-bottom:15px; font-size:0.9rem;" id="fireReason">理由：予期せぬトラブル</p><div class="fire-stats"><div class="fire-stat positive"><div class="val" id="fireViews">+0</div><div class="lbl">追加再生数</div></div><div class="fire-stat negative"><div class="val" id="fireSubsLoss">-0</div><div class="lbl">登録者減少</div></div><div class="fire-stat positive"><div class="val" id="fireIncome">+0円</div><div class="lbl">追加収入</div></div><div class="fire-stat negative"><div class="val" id="fireReputation">-0%</div><div class="lbl">イメージ低下</div></div></div><p style="text-align:center; color:#ffcccc; font-size:0.85rem; margin-bottom:15px;">どう対応しますか？</p><div class="fire-response-btns"><button class="btn" onclick="respondFire('apology')">🙇 謝罪動画を出す<br><small style="font-size:0.7rem;">登録者減少-50%</small></button><button class="btn btn-secondary" onclick="respondFire('ignore')">😐 無視する<br><small style="font-size:0.7rem;">通常処理</small></button></div></div></div></div>
+<div class="modal" id="resetModal"><div class="modal-content"><h2>⚠️ データリセット確認</h2><p style="text-align:center; margin-bottom:20px; color:#aaa;">本当に全てのデータを消去しますか？<br><strong style="color:var(--secondary);">この操作は取り消せません！</strong></p><div style="text-align:center;"><button class="btn btn-danger" onclick="executeReset()">🗑️ はい、消去します</button><button class="btn btn-secondary" onclick="closeResetModal()">❌ キャンセル</button></div></div></div>
+<div class="modal" id="addChannelModal"><div class="modal-content"><h2>📺 サブチャンネル作成</h2><p style="text-align:center; margin-bottom:15px; color:#aaa;">新しいチャンネルを作成します<br><strong style="color:#00bcd4;">（最大3チャンネルまで）</strong></p><div style="margin-bottom:15px;"><label style="display:block; margin-bottom:5px; color:#aaa; font-size:0.9rem;">チャンネル名</label><input type="text" class="text-input" id="newChannelNameInput" placeholder="サブチャンネル名..." maxlength="20"></div><div style="margin-bottom:20px;"><label style="display:block; margin-bottom:10px; color:#aaa; font-size:0.9rem;">アイコンを選択</label><div class="icon-picker" id="newChannelIconPicker" style="max-width:100%;"></div></div><div style="text-align:center;"><button class="btn btn-sub" id="createChannelBtn" disabled onclick="createSubChannel()">📺 作成する</button><button class="btn btn-secondary" onclick="closeAddChannelModal()">❌ キャンセル</button></div></div></div>
+<script>
+const CURRENT_VERSION = 'v7.9';
+const ICONS = ['🎮','🎵','🍳','🎨','🏃','🔥','🎬','🎭','👾','🎯','🎲','🦊','🎤','🎧','📱','🎪','🎠'];
+const GENRES = [{id:'game', name:'🎮 ゲーム'},{id:'cooking', name:'🍳 料理'},{id:'music', name:'🎵 音楽'},{id:'study', name:'📚 学習'},{id:'vlog', name:'📹 Vlog'},{id:'comedy', name:'🎭 コメディ'}];
+const TITLE_PARTS = [{id:'shock', text:'【衝撃】', appeal:2},{id:'honne', text:'本音で語る', appeal:1},{id:'tameshita', text:'試してみた', appeal:2},{id:'yabai', text:'結果ヤバい', appeal:3},{id:'himitsu', text:'知らなきゃ損', appeal:2},{id:'hantei', text:'ガチ検証', appeal:2},{id:'1nichi', text:'1日やってみた', appeal:2},{id:'rank', text:'ランキング', appeal:1},{id:'urawaza', text:'裏技', appeal:3},{id:'honne2', text:'正直に言うと', appeal:1}];
+const THUMBS = [{id:'gae', name:'🤪 顔芸', emoji:'🤪', quality:1},{id:'kirei', name:'✨ 綺麗め', emoji:'✨', quality:2},{id:'impact', name:'💥 衝撃', emoji:'💥', quality:3},{id:'mystery', name:'🔍 謎', emoji:'🔍', quality:2},{id:'kawaii', name:'🌸 かわいい', emoji:'🌸', quality:1},{id:'cool', name:'🔥 カッコいい', emoji:'🔥', quality:2},{id:'cool2', name:'😎 サングラス', emoji:'😎', quality:2},{id:'star', name:'🤩 星の目', emoji:'🤩', quality:3},{id:'shock', name:'😱 驚き', emoji:'😱', quality:2},{id:'party', name:'🥳 パーティ', emoji:'🥳', quality:2}];
+const SHORT_EMOJIS = ['😂','🔥','😱','😍','❤️','✨','💀','🥰','😎','🤣','💯','🙌','👏','🎉'];
+const COMMUNITY_EMOJIS = ['😊','🎉','🤔','❤️','🔥','👍','💪','🍳','🎵','🎁','🌟','✨','🙏'];
+const POST_TYPES = [{id:'poll', name:'📊 アンケート', desc:'登録者増加率UP（×1.5）', effect:'subs'},{id:'update', name:'📝 近況報告', desc:'エンゲージメント率UP', effect:'engagement'},{id:'question', name:'❓ 質問', desc:'コメント数UP（×2）', effect:'comments'},{id:'announce', name:'📢 予告', desc:'次週動画の再生数+10%', effect:'nextVideo'},{id:'chat', name:'💡 雑談', desc:'バランス型', effect:'balanced'}];
+const SHOP_ITEMS = [{id:'cam', name:'📷 カメラ', desc:'画質向上', basePrice:500, effect:0.1},{id:'mic', name:'🎙️ マイク', desc:'音質向上', basePrice:800, effect:0.1},{id:'pc', name:'💻 編集PC', desc:'編集の質UP', basePrice:1500, effect:0.15},{id:'light', name:'💡 照明', desc:'映像が明るく', basePrice:600, effect:0.08},{id:'skill', name:'📖 企画力', desc:'面白い企画', basePrice:2000, effect:0.2},{id:'edit_skill', name:'🎨 編集スキル', desc:'洗練される', basePrice:1200, effect:0.12},{id:'software', name:'🎬 編集ソフト', desc:'プロ級エフェクト', basePrice:1800, effect:0.13},{id:'analytics', name:'📊 分析ツール', desc:'トレンド把握', basePrice:2500, effect:0.18},{id:'thumbnail', name:'🖼️ サムネ作成', desc:'クリック率UP', basePrice:1000, effect:0.11},{id:'seo', name:'🔍 SEO対策', desc:'検索ヒット率UP', basePrice:3000, effect:0.22},{id:'collab', name:'🤝 コラボ網', desc:'登録者増加ボーナス', basePrice:5000, effect:0.25},{id:'business', name:'💼 ビジネス力', desc:'収益率UP', basePrice:4000, effect:0.2}];
+const COMMENTS_GOOD = ['面白かった！','最高です🔥','編集うますぎ','このチャンネル好き','毎日チェック！','笑いましたｗ','参考になった！','神回！','登録したよ！','応援してます！'];
+const COMMENTS_NORMAL = ['まあまあ','普通でした','また見てみる','うーん','次期待','頑張って'];
+const COMMENTS_BAD = ['つまらない','内容薄い','低評価','もう見ない','クオリティ低'];
+const COMMENTS_VIRAL = ['拡散するわ！','バズれ！！','おすすめから来た','今日一番の動画','友達に勧めた','何回も見てるｗ'];
+const SHORT_COMMENTS_GOOD = ['短いのに面白い！','もっと見たい','神ショート','登録した','好き','www'];
+const SHORT_COMMENTS_NORMAL = ['きた','おつ','普通','まあまあ'];
+const SHORT_COMMENTS_BAD = ['短いだけ','内容ない','うーん'];
+const COMPILATION_COMMENTS = ['総集編最高！','まとめて見れて嬉しい','名シーン揃いすぎ','またやって！','全部見たよ','懐かしい','神まとめ','保存した','友達にも見せたい','これぞ総集編'];
+const FIRE_COMMENTS = ['これは酷すぎる...','チャンネル登録解除します','二度と見ない','クオリティ低すぎ','炎上商法？','残念すぎる','期待してたのに...','最悪の動画','時間返して','もう終わりだね','アンチになるわ','通報しました','信じられない','失望した','ゴミ動画'];
+const FIRE_COMMENTS_MIXED = ['炎上してるけど面白い','これはネタ？','笑ってしまった','炎上商法成功','ネタとして最高','本気？','わざと？','面白いから許す','炎上目的だろ','でも見た'];
+const FIRE_REASONS = ['過去の発言が掘り起こされました','発言が誤解を招きました','コラボ相手に問題が発覚','スポンサーとのトラブル','ファンの間で論争が発生','動画内の表現が物議を醸しました','SNSでの発言が炎上','他Dougtuberとのトラブル','予期せぬハプニングが発生','ネット上で噂が拡散'];
+const COMMUNITY_COMMENTS = { poll: ['A派！','B派かな','迷うけどA','アンケート楽しい','みんなの意見気になる','自分はこう思う！','意外な結果になりそう','投票したよ'], update: ['お疲れ様！','元気そうでよかった','応援してるよ','次の動画も楽しみにしてる','最近どう？','会いたかった','相変わらず最高','ファンです'], question: ['それ気になる！','答えてほしい','自分も知りたい','質問ありがとう','良い質問','答え楽しみにしてる','わかる人いる？','教えて'], announce: ['楽しみ！','待ってた','絶対見る','予約した','今からワクワク','告知ありがとう','見逃さない','最速で見る'], chat: ['わかる〜','それな','共感','そうそう','同意','いいね','わかる','それ好き'] };
+const THEMES = { free: [{id:'pink', name:'🌸 ピンク', primary:'#ff0050', secondary:'#ff4081', gradient:'linear-gradient(90deg, #ff0050, #ff4081)'},{id:'blue', name:'💙 ブルー', primary:'#2196f3', secondary:'#64b5f6', gradient:'linear-gradient(90deg, #1976d2, #42a5f5)'},{id:'green', name:'💚 グリーン', primary:'#4caf50', secondary:'#81c784', gradient:'linear-gradient(90deg, #388e3c, #66bb6a)'},{id:'purple', name:'💜 パープル', primary:'#9c27b0', secondary:'#ba68c8', gradient:'linear-gradient(90deg, #7b1fa2, #ab47bc)'},{id:'orange', name:'🧡 オレンジ', primary:'#ff9800', secondary:'#ffb74d', gradient:'linear-gradient(90deg, #f57c00, #ffa726)'}], paid: [{id:'red', name:'🔴 レッド', primary:'#E53935', secondary:'#FF5252', gradient:'linear-gradient(90deg, #C62828, #E53935)', price:5000},{id:'neon', name:'⚡ ネオン', primary:'#00ffff', secondary:'#ff00ff', gradient:'linear-gradient(90deg, #00ffff, #ff00ff)', price:8000},{id:'rainbow', name:'🌈 レインボー', primary:'#ff0000', secondary:'#00ff00', gradient:'linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff)', price:10000},{id:'dark', name:'🖤 ダーク', primary:'#666666', secondary:'#999999', gradient:'linear-gradient(90deg, #333333, #666666)', price:3000},{id:'sakura', name:'🌸 桜', primary:'#ffb7c5', secondary:'#ff69b4', gradient:'linear-gradient(90deg, #ffb7c5, #ff69b4)', price:6000}], reward: [{id:'silver', name:'🥈 シルバー', primary:'#c0c0c0', secondary:'#e8e8e8', gradient:'linear-gradient(90deg, #a0a0a0, #d0d0d0)', requirement:100, reqText:'登録者100人'},{id:'gold_reward', name:'🥇 ゴールド', primary:'#ffd700', secondary:'#ffed4e', gradient:'linear-gradient(90deg, #b8860b, #ffd700)', requirement:1000, reqText:'登録者1000人'},{id:'platinum', name:'💎 プラチナ', primary:'#e5e4e2', secondary:'#ffffff', gradient:'linear-gradient(90deg, #a8b8c8, #e5e4e2)', requirement:10000, reqText:'登録者10000人'},{id:'diamond', name:'💠 ダイヤモンド', primary:'#00bfff', secondary:'#87ceeb', gradient:'linear-gradient(90deg, #00bfff, #87ceeb)', requirement:50000, reqText:'登録者50000人'},{id:'royal', name:'👑 ロイヤル', primary:'#ff0000', secondary:'#ffd700', gradient:'linear-gradient(90deg, #ff0000, #ffd700)', requirement:100000, reqText:'登録者100000人'},{id:'yellow', name:'🟡 イエロー', primary:'#FFD700', secondary:'#FFEB3B', gradient:'linear-gradient(90deg, #FFA000, #FFD700)', requirement:100000, reqText:'総再生数10万回', reqType:'views'}], legendary: [{id:'dougtube_red', name:'???', displayName:'▶️ Dougtubeレッド', primary:'#FF0000', secondary:'#CC0000', gradient:'linear-gradient(90deg, #FF0000, #CC0000)', secretKeyword:'dougtube'}] };
+
+const AWARDS = [
+    { id: 'silver', name: 'シルバーアワード', requirement: 100000, color: 'silver', emoji: '🥈' },
+    { id: 'gold', name: 'ゴールドアワード', requirement: 1000000, color: 'gold', emoji: '🥇' },
+    { id: 'blue', name: 'ブルーアワード', requirement: 10000000, color: 'blue', emoji: '💙' },
+    { id: 'red', name: 'レッドアワード', requirement: 100000000, color: 'red', emoji: '❤️' },
+    { id: 'black', name: 'ブラックアワード', requirement: 1000000000, color: 'black', emoji: '🖤' },
+    { id: 'purple', name: 'パープルアワード', requirement: 1000000000000, color: 'purple', emoji: '💜' }
+];
+
+const SUPER_POPULAR_THRESHOLD = 1000000;
+const DECAY_WEEKS_THRESHOLD = 4;
+const MAX_SUBS_PER_VIDEO = 1000000000;
+
+let game = { channels: [], activeChannelIndex: 0, money: 2000, equipment: {}, week: 1, trend: null, fireEnabled: false, currentTheme: 'pink', unlockedThemes: ['pink','blue','green','purple','orange'], fireCount: 0, pendingFire: null, landingSuccess: 0, nextVideoBonus: 0, miniGameStats: { jankenWins: 0, reflexBest: null, landingSuccess: 0, profit: 0 }, subscriberDecayEnabled: true, seEnabled: true, selectedAwardsChannel: 0 };
+let selections = {};
+let landingState = { running:false, ship:{x:300,y:50,vx:0,vy:0,angle:0,fuel:150}, pad:{x:250,width:120}, keys:{up:false,left:false,right:false}, animationId:null, ended:false };
+let reflexState = { started: false, startTime: 0, greenTime: 0, timeoutId: null, finished: false };
+let audioCtx = null;
+
+function getAudioCtx() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } return audioCtx; }
+function playSE(type) { if (!game.seEnabled) return; const ctx = getAudioCtx(); if (!ctx) return; try { switch(type) { case 'click': { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 800; osc.type = 'square'; gain.gain.setValueAtTime(0.08, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05); osc.start(); osc.stop(ctx.currentTime + 0.05); break; } case 'success': { [523, 659, 784].forEach((freq, i) => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = freq; osc.type = 'sine'; const t = ctx.currentTime + i * 0.08; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.15, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2); osc.start(t); osc.stop(t + 0.2); }); break; } case 'coin': { [1200, 1600, 2000].forEach((freq, i) => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = freq; osc.type = 'sine'; const t = ctx.currentTime + i * 0.05; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.1, t + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15); osc.start(t); osc.stop(t + 0.15); }); break; } case 'publish': { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.type = 'sine'; osc.frequency.setValueAtTime(400, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.3); gain.gain.setValueAtTime(0.15, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3); osc.start(); osc.stop(ctx.currentTime + 0.3); break; } case 'award': { [523, 659, 784, 1047, 1319, 1568].forEach((freq, i) => { const osc = ctx.createOscillator(); const gain = ctx.createGain(); osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = freq; osc.type = 'triangle'; const t = ctx.currentTime + i * 0.1; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.2, t + 0.03); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4); osc.start(t); osc.stop(t + 0.4); }); break; } } } catch(e) {} }
+function testSE() { playSE('success'); setTimeout(() => playSE('coin'), 500); }
+
+function getCurrentChannel() { return game.channels[game.activeChannelIndex]; }
+function getSelection(channelIndex) { if (!selections[channelIndex]) selections[channelIndex] = { video:{genre:null,titleParts:[],thumb:null}, short:{genre:null,emoji:null}, community:{genre:null,postType:null,emoji:null} }; return selections[channelIndex]; }
+function applyTheme(themeId) { let theme = null; for (const category of ['free','paid','reward','legendary']) { theme = THEMES[category].find(t => t.id === themeId); if (theme) break; } if (!theme) return; document.documentElement.style.setProperty('--primary', theme.primary); document.documentElement.style.setProperty('--secondary', theme.secondary); document.documentElement.style.setProperty('--gradient', theme.gradient); game.currentTheme = themeId; renderThemeGrids(); saveGame(); }
+function checkSecretKeyword(text) { if (!text) return false; if (text.toLowerCase().includes('dougtube')) { const lt = THEMES.legendary[0]; if (!game.unlockedThemes.includes(lt.id)) { game.unlockedThemes.push(lt.id); return true; } } return false; }
+function getUnusedVideos(ch) { return ch.posts.filter(p => p.type === 'video' && !p.usedInCompilation); }
+function getLastVideoWeek(ch) { const videoPosts = ch.posts.filter(p => p.type === 'video'); if (videoPosts.length === 0) return null; return videoPosts[0].week; }
+
+function updateDecayWarning() {
+    const warningDiv = document.getElementById('decayWarning');
+    if (!warningDiv) return;
+    if (!game.subscriberDecayEnabled) { warningDiv.style.display = 'none'; return; }
+    const ch = getCurrentChannel();
+    const lastVideoWeek = getLastVideoWeek(ch);
+    const warnings = [];
+    if (ch.subs >= SUPER_POPULAR_THRESHOLD) warnings.push(`⚠️ <strong>超人気チャンネル</strong>（${formatNum(ch.subs)}人）は炎上すると登録者が減少します！`);
+    if (lastVideoWeek !== null) {
+        const weeksSinceLastVideo = game.week - lastVideoWeek;
+        if (weeksSinceLastVideo >= 3) {
+            const remaining = DECAY_WEEKS_THRESHOLD - weeksSinceLastVideo;
+            if (remaining <= 0) warnings.push(`📉 <strong>登録者減少中</strong>：4週間動画未投稿のため、登録者の10分の1が減少しました！`);
+            else if (remaining === 1) warnings.push(`⚠️ <strong>警告</strong>：あと${remaining}週動画を投稿しないと登録者の10分の1が減少します！`);
+            else warnings.push(`⚠️ 注意：あと${remaining}週で登録者減少のリスクがあります（最後に投稿: 第${lastVideoWeek}週）`);
+        }
+    } else if (ch.posts.length === 0) warnings.push(`💡 まだ動画を1本も投稿していません。4週間未投稿で登録者が減り始めます！`);
+    if (warnings.length > 0) { warningDiv.innerHTML = warnings.join('<br>'); warningDiv.style.display = 'block'; } else { warningDiv.style.display = 'none'; }
+}
+
+function formatNum(n) { if (n === undefined || n === null) return '0'; n = Math.floor(n); return n.toLocaleString('ja-JP'); }
+
+function getChannelAwards(ch) { if (!ch.awards) ch.awards = []; return ch.awards; }
+function checkNewAwards(ch) {
+    const awards = getChannelAwards(ch);
+    const newAwards = [];
+    AWARDS.forEach(award => {
+        if (!awards.includes(award.id) && ch.subs >= award.requirement) {
+            awards.push(award.id);
+            newAwards.push(award);
+        }
+    });
+    return newAwards;
+}
+
+function renderAwardsTab() {
+    const selector = document.getElementById('awardsChannelSelector');
+    const container = document.getElementById('awardsContainer');
+    if (!selector || !container) return;
+    selector.innerHTML = '';
+    game.channels.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'awards-channel-btn' + (idx === game.selectedAwardsChannel ? ' active' : '');
+        btn.textContent = `${ch.icon} ${ch.name}`;
+        btn.onclick = () => { game.selectedAwardsChannel = idx; renderAwardsTab(); playSE('click'); };
+        selector.appendChild(btn);
+    });
+    container.innerHTML = '';
+    const ch = game.channels[game.selectedAwardsChannel];
+    if (!ch) return;
+    const awards = getChannelAwards(ch);
+    AWARDS.forEach(award => {
+        const unlocked = awards.includes(award.id);
+        const card = document.createElement('div');
+        card.className = 'award-card ' + (unlocked ? 'unlocked' : 'locked');
+        const downloadBtn = unlocked ? `<button class="btn btn-download" onclick="downloadAward('${award.id}', ${game.selectedAwardsChannel})">💾 画像を保存</button>` : '';
+        card.innerHTML = `<div class="award-shield ${award.color}"><div class="channel-name">${ch.name}</div><div class="big-d">D</div><div class="subs-text">登録者${formatNum(award.requirement)}突破！</div></div><div class="award-info"><div class="award-name">${award.emoji} ${award.name}</div><div class="award-requirement">登録者 ${formatNum(award.requirement)}人</div><div class="award-status ${unlocked ? 'unlocked' : 'locked'}">${unlocked ? '✅ 獲得済み' : '🔒 未獲得'}</div>${downloadBtn}</div>`;
+        container.appendChild(card);
+    });
+}
+
+function downloadAward(awardId, channelIndex) {
+    const ch = game.channels[channelIndex];
+    const award = AWARDS.find(a => a.id === awardId);
+    if (!ch || !award) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 600; canvas.height = 350;
+    const ctx = canvas.getContext('2d');
+    let gradient = ctx.createLinearGradient(0, 0, 600, 350);
+    if (award.color === 'silver') { gradient.addColorStop(0, '#e8e8e8'); gradient.addColorStop(0.5, '#c0c0c0'); gradient.addColorStop(1, '#a0a0a0'); }
+    else if (award.color === 'gold') { gradient.addColorStop(0, '#ffd700'); gradient.addColorStop(0.5, '#daa520'); gradient.addColorStop(1, '#b8860b'); }
+    else if (award.color === 'blue') { gradient.addColorStop(0, '#1e5799'); gradient.addColorStop(0.5, '#2989d8'); gradient.addColorStop(1, '#1e5799'); }
+    else if (award.color === 'red') { gradient.addColorStop(0, '#8b0000'); gradient.addColorStop(0.5, '#cc0000'); gradient.addColorStop(1, '#8b0000'); }
+    else if (award.color === 'black') { gradient.addColorStop(0, '#1a1a1a'); gradient.addColorStop(0.5, '#333333'); gradient.addColorStop(1, '#0a0a0a'); }
+    else if (award.color === 'purple') { gradient.addColorStop(0, '#4a148c'); gradient.addColorStop(0.5, '#7b1fa2'); gradient.addColorStop(1, '#311b92'); }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 600, 350);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 580, 330);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px "Hiragino Sans", "Meiryo", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,0.7)';
+    ctx.shadowBlur = 5;
+    ctx.fillText(ch.name, 30, 50);
+    ctx.font = 'bold 200px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = (award.color === 'silver' || award.color === 'gold') ? '#333333' : '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowBlur = 10;
+    ctx.fillText('D', 300, 220);
+    ctx.font = 'bold 35px "Hiragino Sans", "Meiryo", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 5;
+    ctx.fillText(`登録者 ${formatNum(award.requirement)} 突破！`, 300, 310);
+    try {
+        const dataURL = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `${ch.name}_${award.name}.png`;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        playSE('success');
+    } catch (e) { alert('画像の保存に失敗しました。'); }
+}
+
+function init() {
+    const iconPicker = document.getElementById('iconPicker');
+    ICONS.filter(icon => icon && icon.trim() !== '').forEach(icon => {
+        const div = document.createElement('div');
+        div.className = 'icon-option';
+        div.textContent = icon;
+        div.onclick = () => selectIcon(icon, div);
+        iconPicker.appendChild(div);
+    });
+    document.getElementById('channelNameInput').addEventListener('input', checkSetupReady);
+    document.getElementById('communityTextInput').addEventListener('input', updateCommunityPreview);
+    document.getElementById('newChannelNameInput').addEventListener('input', checkNewChannelReady);
+    document.querySelectorAll('.tab').forEach(tab => { tab.onclick = () => switchTab(tab.dataset.tab); });
+    document.addEventListener('keydown', (e) => {
+        if (isLandingTabActive()) { if (e.key === 'ArrowUp' || e.key === ' ') { e.preventDefault(); landingState.keys.up = true; } }
+        if (e.key === 'ArrowLeft') landingState.keys.left = true;
+        if (e.key === 'ArrowRight') landingState.keys.right = true;
+    });
+    document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === ' ') landingState.keys.up = false;
+        if (e.key === 'ArrowLeft') landingState.keys.left = false;
+        if (e.key === 'ArrowRight') landingState.keys.right = false;
+    });
+    ['btnThrust','btnLeft','btnRight'].forEach(id => { const btn = document.getElementById(id); if (!btn) return; const key = id === 'btnThrust' ? 'up' : (id === 'btnLeft' ? 'left' : 'right'); ['mousedown','touchstart'].forEach(evt => btn.addEventListener(evt, (e) => { e.preventDefault(); landingState.keys[key] = true; })); ['mouseup','mouseleave','touchend'].forEach(evt => btn.addEventListener(evt, () => landingState.keys[key] = false)); });
+    document.addEventListener('click', (e) => { if (e.target.closest('.btn, .option-btn, .tab, .icon-option, .janken-btn, .landing-btn, .toggle, .awards-channel-btn')) { playSE('click'); } });
+    loadGame();
+}
+
+function isLandingTabActive() { return document.getElementById('landingGame').style.display !== 'none'; }
+function selectIcon(icon, el) { document.querySelectorAll('#iconPicker .icon-option').forEach(e => e.classList.remove('selected')); el.classList.add('selected'); game._tempIcon = icon; checkSetupReady(); }
+function checkSetupReady() { const name = document.getElementById('channelNameInput').value.trim(); const hasIcon = game._tempIcon && game._tempIcon.length > 0; document.getElementById('startBtn').disabled = !(name && hasIcon); }
+document.getElementById('startBtn').onclick = () => { const name = document.getElementById('channelNameInput').value.trim(); const icon = game._tempIcon; game.channels = [{ name, icon, subs:0, totalViews:0, posts:[], isSub:false, awards: [] }]; game.activeChannelIndex = 0; game.money = 2000; game.equipment = {}; game.fireEnabled = false; game.currentTheme = 'pink'; game.unlockedThemes = ['pink','blue','green','purple','orange']; game.fireCount = 0; game.landingSuccess = 0; game.nextVideoBonus = 0; game.subscriberDecayEnabled = true; game.seEnabled = true; game.selectedAwardsChannel = 0; playSE('success'); enterGame(); };
+
+function enterGame() { document.getElementById('setupScreen').style.display = 'none'; document.getElementById('gameScreen').style.display = 'block'; document.getElementById('headerStats').style.display = 'flex'; applyTheme(game.currentTheme); setupGame(); }
+function setupGame() { if (!game.trend) updateTrend(); buildCreatorUI(); updateAllUI(); saveGame(); }
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tabId));
+    if (tabId === 'community') { renderCommunityList(); updateCommunityPreview(); }
+    if (tabId === 'history') renderVideoList();
+    if (tabId === 'compilation') updateCompilationUI();
+    if (tabId === 'dashboard') { renderChannelList(); updateDecayWarning(); }
+    if (tabId === 'shop') renderShop();
+    if (tabId === 'settings') renderSettings();
+    if (tabId === 'minigame') { backToMinigame(); updateMiniGameStats(); }
+    if (tabId === 'awards') renderAwardsTab();
+}
+
+function updateAllUI() {
+    const ch = getCurrentChannel();
+    document.getElementById('hMoney').textContent = formatNum(game.money);
+    document.getElementById('hSubs').textContent = formatNum(ch.subs);
+    document.getElementById('hWeek').textContent = game.week;
+    document.getElementById('dashIcon').textContent = ch.icon;
+    let badgeHtml = ch.isSub ? '<span class="channel-badge sub">サブ</span>' : '<span class="channel-badge">メイン</span>';
+    document.getElementById('dashName').innerHTML = ch.name + badgeHtml;
+    document.getElementById('dashDesc').textContent = getDescription(ch.subs);
+    document.getElementById('statSubs').textContent = formatNum(ch.subs);
+    document.getElementById('statViews').textContent = formatNum(ch.totalViews);
+    document.getElementById('statMoney').textContent = formatNum(game.money);
+    document.getElementById('statVideos').textContent = ch.posts.length;
+    document.getElementById('trendGenre').textContent = getTrendName();
+    document.getElementById('shopMoneyDisplay').textContent = formatNum(game.money);
+    document.getElementById('landScore').textContent = game.miniGameStats.landingSuccess;
+    updateVideoBtn(); updateShortBtn(); updateCommunityBtn(); updateCompilationUI(); renderShop(); renderChannelList();
+    updateDecayWarning();
+    const awardsCount = document.getElementById('awardsCount');
+    if (awardsCount) { const totalAwards = game.channels.reduce((sum, ch) => sum + (ch.awards ? ch.awards.length : 0), 0); awardsCount.textContent = totalAwards; }
+}
+
+function getDescription(subs) { if (subs === 0) return '登録者0人からのスタート。'; if (subs < 100) return '少しずつ認知されてきた！'; if (subs < 1000) return '地道にファンがついてきた！'; if (subs < 10000) return '中堅Dougtuber！'; if (subs < 100000) return '人気Dougtuber！'; if (subs < 1000000) return '有名Dougtuber！'; if (subs < 10000000) return '超人気Dougtuber！'; if (subs < 100000000) return '🌟国民的Dougtuber！'; if (subs < 1000000000) return '✨世界的大Dougtuber！'; if (subs < 10000000000) return '👑伝説のDougtuber！'; return '🌌宇宙一のDougtuber！（100億人突破）'; }
+
+function renderChannelList() {
+    const list = document.getElementById('channelList'); list.innerHTML = '';
+    game.channels.forEach((ch, idx) => {
+        const div = document.createElement('div');
+        div.className = 'channel-list-item' + (idx === game.activeChannelIndex ? ' active' : '');
+        div.onclick = () => switchChannel(idx);
+        let superMark = '';
+        if (ch.subs >= 1000000000000) superMark = ' <span style="color:#9c27b0;">💜</span>';
+        else if (ch.subs >= 10000000000) superMark = ' <span style="color:#ffd700;">🌌</span>';
+        else if (ch.subs >= 1000000000) superMark = ' <span style="color:#ffd700;">👑</span>';
+        else if (ch.subs >= 100000000) superMark = ' <span style="color:#ffd700;">✨</span>';
+        else if (ch.subs >= SUPER_POPULAR_THRESHOLD) superMark = ' <span style="color:#ffd700;">🌟</span>';
+        div.innerHTML = `<div class="mini-icon">${ch.icon}</div><div class="mini-info"><div class="mini-name">${ch.name}${superMark}${ch.isSub ? ' (サブ)' : ''}</div><div class="mini-subs">👥 ${formatNum(ch.subs)}人</div></div>`;
+        list.appendChild(div);
+    });
+    const addBtn = document.getElementById('addChannelBtn');
+    addBtn.disabled = game.channels.length >= 3;
+    addBtn.textContent = game.channels.length >= 3 ? '📺 最大数に達しました' : '+ サブチャンネル作成';
+}
+function switchChannel(idx) { if (idx === game.activeChannelIndex) return; game.activeChannelIndex = idx; document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected')); updateAllUI(); saveGame(); }
+
+function openAddChannelModal() {
+    if (game.channels.length >= 3) { alert('チャンネルは最大3つまでです！'); return; }
+    document.getElementById('newChannelNameInput').value = '';
+    document.getElementById('addChannelModal').classList.add('active');
+    const picker = document.getElementById('newChannelIconPicker'); picker.innerHTML = '';
+    ICONS.filter(icon => icon && icon.trim() !== '').forEach(icon => {
+        const div = document.createElement('div'); div.className = 'icon-option'; div.textContent = icon;
+        div.onclick = () => { picker.querySelectorAll('.icon-option').forEach(e => e.classList.remove('selected')); div.classList.add('selected'); game._newChannelIcon = icon; checkNewChannelReady(); };
+        picker.appendChild(div);
+    });
+    game._newChannelIcon = null; checkNewChannelReady();
+}
+function closeAddChannelModal() { document.getElementById('addChannelModal').classList.remove('active'); }
+function checkNewChannelReady() { const name = document.getElementById('newChannelNameInput').value.trim(); const hasIcon = game._newChannelIcon && game._newChannelIcon.length > 0; document.getElementById('createChannelBtn').disabled = !(name && hasIcon); }
+function createSubChannel() {
+    const name = document.getElementById('newChannelNameInput').value.trim(); const icon = game._newChannelIcon;
+    if (!name || !icon) return; if (game.channels.length >= 3) { alert('チャンネルは最大3つまでです！'); return; }
+    game.channels.push({ name, icon, subs:0, totalViews:0, posts:[], isSub:true, awards: [] });
+    closeAddChannelModal(); game.activeChannelIndex = game.channels.length - 1; setupGame();
+    playSE('success');
+    alert('🎉 サブチャンネル「' + name + '」を作成しました！');
+}
+
+function buildCreatorUI() {
+    const genreDiv = document.getElementById('genreOptions'); genreDiv.innerHTML = '';
+    GENRES.forEach(g => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = g.name; btn.onclick = () => selectGenre(g.id, btn, 'video'); genreDiv.appendChild(btn); });
+    const shortGenreDiv = document.getElementById('shortGenreOptions'); shortGenreDiv.innerHTML = '';
+    GENRES.forEach(g => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = g.name; btn.onclick = () => selectGenre(g.id, btn, 'short'); shortGenreDiv.appendChild(btn); });
+    const titleDiv = document.getElementById('titleOptions'); titleDiv.innerHTML = '';
+    TITLE_PARTS.forEach(p => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = p.text; btn.onclick = () => toggleTitlePart(p.id, btn); titleDiv.appendChild(btn); });
+    const thumbDiv = document.getElementById('thumbOptions'); thumbDiv.innerHTML = '';
+    THUMBS.forEach(t => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = t.name; btn.onclick = () => selectThumb(t.id, btn); thumbDiv.appendChild(btn); });
+    const shortEmojiDiv = document.getElementById('shortEmojiOptions'); shortEmojiDiv.innerHTML = '';
+    SHORT_EMOJIS.forEach(e => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = e; btn.style.fontSize = '1.5rem'; btn.onclick = () => selectShortEmoji(e, btn); shortEmojiDiv.appendChild(btn); });
+    const commGenreDiv = document.getElementById('communityGenreOptions');
+    if (commGenreDiv) { commGenreDiv.innerHTML = ''; GENRES.forEach(g => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = g.name; btn.onclick = () => selectCommunityGenre(g.id, btn); commGenreDiv.appendChild(btn); }); }
+    const postTypeDiv = document.getElementById('postTypeOptions');
+    if (postTypeDiv) { postTypeDiv.innerHTML = ''; POST_TYPES.forEach(pt => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = pt.name; btn.onclick = () => selectPostType(pt.id, btn); postTypeDiv.appendChild(btn); }); }
+    const commEmojiDiv = document.getElementById('communityEmojiOptions');
+    if (commEmojiDiv) { commEmojiDiv.innerHTML = ''; COMMUNITY_EMOJIS.forEach(e => { const btn = document.createElement('div'); btn.className = 'option-btn'; btn.textContent = e; btn.style.fontSize = '1.5rem'; btn.onclick = () => selectCommunityEmoji(e, btn); commEmojiDiv.appendChild(btn); }); }
+}
+function selectGenre(id, btn, type) { const selector = type === 'video' ? '#genreOptions' : '#shortGenreOptions'; document.querySelectorAll(selector + ' .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); const sel = getSelection(game.activeChannelIndex); if (type === 'video') { sel.video.genre = id; updateVideoPreview(); } else { sel.short.genre = id; updateShortPreview(); } }
+function toggleTitlePart(id, btn) { const sel = getSelection(game.activeChannelIndex); const idx = sel.video.titleParts.indexOf(id); if (idx >= 0) { sel.video.titleParts.splice(idx, 1); btn.classList.remove('selected'); } else { if (sel.video.titleParts.length >= 3) { alert('3つまで！'); return; } sel.video.titleParts.push(id); btn.classList.add('selected'); } updateVideoPreview(); }
+function selectThumb(id, btn) { document.querySelectorAll('#thumbOptions .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); getSelection(game.activeChannelIndex).video.thumb = id; updateVideoPreview(); }
+function selectShortEmoji(emoji, btn) { document.querySelectorAll('#shortEmojiOptions .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); getSelection(game.activeChannelIndex).short.emoji = emoji; updateShortPreview(); }
+function selectCommunityGenre(id, btn) { document.querySelectorAll('#communityGenreOptions .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); getSelection(game.activeChannelIndex).community.genre = id; updateCommunityPreview(); updateCommunityBtn(); }
+function selectPostType(id, btn) { document.querySelectorAll('#postTypeOptions .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); getSelection(game.activeChannelIndex).community.postType = id; const pt = POST_TYPES.find(p => p.id === id); document.getElementById('postTypeDesc').innerHTML = `<strong>${pt.name}:</strong> ${pt.desc}`; updateCommunityPreview(); updateCommunityBtn(); }
+function selectCommunityEmoji(emoji, btn) { document.querySelectorAll('#communityEmojiOptions .option-btn').forEach(b => b.classList.remove('selected')); btn.classList.add('selected'); getSelection(game.activeChannelIndex).community.emoji = emoji; updateCommunityPreview(); updateCommunityBtn(); }
+
+function updateVideoPreview() { const sel = getSelection(game.activeChannelIndex); const genre = sel.video.genre ? GENRES.find(g => g.id === sel.video.genre) : null; const parts = sel.video.titleParts.map(id => TITLE_PARTS.find(p => p.id === id)); if (!genre) { document.getElementById('titlePreview').textContent = 'ジャンルと要素を選んでね...'; updateVideoBtn(); return; } let title = genre.name; if (parts.length > 0) title += ' ' + parts.map(p => p.text).join(' '); document.getElementById('titlePreview').textContent = title; updateVideoBtn(); }
+function updateShortPreview() { const sel = getSelection(game.activeChannelIndex); const genre = sel.short.genre ? GENRES.find(g => g.id === sel.short.genre) : null; const emoji = sel.short.emoji || ''; if (!genre) { document.getElementById('shortPreview').textContent = 'ジャンルと絵文字を選んでね...'; updateShortBtn(); return; } let title = genre.name + 'のショート'; if (emoji) title += ' ' + emoji; document.getElementById('shortPreview').textContent = title; updateShortBtn(); }
+function updateCommunityPreview() { const sel = getSelection(game.activeChannelIndex); const genre = sel.community.genre ? GENRES.find(g => g.id === sel.community.genre) : null; const postType = sel.community.postType ? POST_TYPES.find(p => p.id === sel.community.postType) : null; const text = document.getElementById('communityTextInput').value.trim(); const emoji = sel.community.emoji || ''; let preview = ''; if (genre) preview += genre.name; if (postType) preview += (preview ? ' ' : '') + postType.name; if (emoji) preview += ' ' + emoji; if (text) preview += '\n' + text; document.getElementById('communityPreview').textContent = preview || 'ジャンル・タイプ・内容を入力してね...'; }
+function updateCompilationUI() { const ch = getCurrentChannel(); const unused = getUnusedVideos(ch); const videoCount = unused.length; const canCompile = videoCount >= 5; document.getElementById('compilationProgress').textContent = videoCount; document.getElementById('compilationProgressBar').style.width = Math.min(100, (videoCount / 5) * 100) + '%'; const usedCount = ch.posts.filter(p => p.type === 'video' && p.usedInCompilation).length; const totalVideo = ch.posts.filter(p => p.type === 'video').length; const usedInfo = document.getElementById('compilationUsedInfo'); if (totalVideo > 0) { usedInfo.innerHTML = `📚 これまでに投稿した動画：<strong>${totalVideo}本</strong> ／ 総集編に消費済み：<strong>${usedCount}本</strong> ／ <span style="color:#2ba640;">未使用：<strong>${videoCount}本</strong></span>`; } else { usedInfo.innerHTML = `📚 まだ動画を1本も投稿していません（動画タブから投稿しよう）`; } const preview = document.getElementById('compilationPreview'); const btn = document.getElementById('publishCompilationBtn'); if (!canCompile) { preview.textContent = `⚠️ あと${5 - videoCount}本「新しい動画」を投稿すると総集編が作成できます...`; btn.disabled = true; btn.textContent = `🔒 あと${5 - videoCount}本必要（100円）`; } else { const recentVideos = unused.slice(0, 5); const genres = [...new Set(recentVideos.map(v => v.genre))]; const genreNames = genres.slice(0, 3).map(gid => { const g = GENRES.find(x => x.id === gid); return g ? g.name : ''; }).filter(Boolean).join('・'); preview.textContent = `【総集編】${genreNames || '人気'}動画まとめ 🎬✨`; btn.disabled = game.money < 100; btn.textContent = '📦 総集編を投稿（100円）'; } }
+function updateVideoBtn() { const sel = getSelection(game.activeChannelIndex); const ready = sel.video.genre && sel.video.titleParts.length > 0 && sel.video.thumb; document.getElementById('publishVideoBtn').disabled = !(ready && game.money >= 50); }
+function updateShortBtn() { const sel = getSelection(game.activeChannelIndex); const ready = sel.short.genre && sel.short.emoji; document.getElementById('publishShortBtn').disabled = !(ready && game.money >= 20); }
+function updateCommunityBtn() { const sel = getSelection(game.activeChannelIndex); const text = document.getElementById('communityTextInput').value.trim(); const ready = sel.community.genre && sel.community.postType && text && sel.community.emoji; document.getElementById('postCommunityBtn').disabled = !ready; }
+function getEquipmentBonus() { return Object.values(game.equipment).reduce((sum, v) => sum + v, 0); }
+function calculateFireChance() { if (!game.fireEnabled) return 0; return 0.05; }
+
+function triggerFireEvent(postData) { const ch = getCurrentChannel(); const subsLossRate = 0.10 + Math.random() * 0.15; let subsLoss = 0; if (game.subscriberDecayEnabled && ch.subs >= SUPER_POPULAR_THRESHOLD) { subsLoss = Math.floor(ch.subs * subsLossRate); } const viewsMultiplier = 10 + Math.floor(Math.random() * 20); const bonusViews = postData.views * viewsMultiplier; const bonusIncome = Math.floor(bonusViews * 0.5); const reputationLoss = Math.floor(subsLossRate * 100); const reason = FIRE_REASONS[Math.floor(Math.random() * FIRE_REASONS.length)]; game.pendingFire = { postData, subsLoss, bonusViews, bonusIncome, reputationLoss, reason }; document.getElementById('fireReason').textContent = '理由：' + reason; document.getElementById('fireViews').textContent = '+' + formatNum(bonusViews); document.getElementById('fireSubsLoss').textContent = subsLoss > 0 ? '-' + formatNum(subsLoss) : '0（超人気ではない）'; document.getElementById('fireIncome').textContent = '+' + formatNum(bonusIncome) + '円'; document.getElementById('fireReputation').textContent = '-' + reputationLoss + '%'; document.getElementById('fireModal').classList.add('active'); }
+function respondFire(response) { const fire = game.pendingFire; if (!fire) return; const ch = getCurrentChannel(); let finalSubsLoss = fire.subsLoss; if (response === 'apology') finalSubsLoss = Math.floor(fire.subsLoss * 0.5); ch.subs = Math.max(0, ch.subs - finalSubsLoss); fire.postData.views += fire.bonusViews; fire.postData.income += fire.bonusIncome; fire.postData.isFire = true; fire.postData.fireResponse = response; ch.totalViews += fire.bonusViews; game.money += fire.bonusIncome; game.fireCount++; const fireComments = []; const commentCount = 5 + Math.floor(Math.random() * 5); for (let i = 0; i < commentCount; i++) { const isMixed = Math.random() < 0.3; fireComments.push({ user: 'ユーザー' + Math.floor(Math.random() * 9999), text: isMixed ? FIRE_COMMENTS_MIXED[Math.floor(Math.random() * FIRE_COMMENTS_MIXED.length)] : FIRE_COMMENTS[Math.floor(Math.random() * FIRE_COMMENTS.length)], isFire: true }); } fire.postData.comments = fire.postData.comments.concat(fireComments); document.getElementById('fireModal').classList.remove('active'); game.pendingFire = null; showResult(fire.postData, 'video', true); updateAllUI(); saveGame(); }
+
+function calculateBaseViews(ch, type) {
+    let baseViews = 0;
+    const subs = ch.subs;
+    if (type === 'video') {
+        if (subs === 0) baseViews = Math.floor(20 + Math.random() * 80);
+        else if (subs < 100) baseViews = Math.floor(subs * 1 + Math.random() * 100);
+        else if (subs < 1000) baseViews = Math.floor(subs * 2 + Math.random() * 500);
+        else if (subs < 10000) baseViews = Math.floor(subs * 3 + Math.random() * 2000);
+        else if (subs < 100000) baseViews = Math.floor(subs * 5 + Math.random() * 10000);
+        else if (subs < 1000000) baseViews = Math.floor(subs * 8 + Math.random() * 50000);
+        else if (subs < 10000000) baseViews = Math.floor(subs * 10 + Math.random() * 200000);
+        else if (subs < 100000000) baseViews = Math.floor(subs * 15 + Math.random() * 500000);
+        else if (subs < 1000000000) baseViews = Math.floor(subs * 20 + Math.random() * 1000000);
+        else if (subs < 10000000000) baseViews = Math.floor(subs * 30 + Math.random() * 5000000);
+        else if (subs < 100000000000) baseViews = Math.floor(subs * 40 + Math.random() * 10000000);
+        else baseViews = Math.floor(subs * 50 + Math.random() * 50000000);
+    } else if (type === 'short') {
+        if (subs === 0) baseViews = Math.floor(50 + Math.random() * 150);
+        else if (subs < 100) baseViews = Math.floor(subs * 2 + Math.random() * 300);
+        else if (subs < 1000) baseViews = Math.floor(subs * 3 + Math.random() * 1000);
+        else if (subs < 10000) baseViews = Math.floor(subs * 5 + Math.random() * 5000);
+        else if (subs < 100000) baseViews = Math.floor(subs * 8 + Math.random() * 20000);
+        else if (subs < 1000000) baseViews = Math.floor(subs * 10 + Math.random() * 100000);
+        else if (subs < 10000000) baseViews = Math.floor(subs * 15 + Math.random() * 500000);
+        else if (subs < 100000000) baseViews = Math.floor(subs * 20 + Math.random() * 2000000);
+        else if (subs < 1000000000) baseViews = Math.floor(subs * 30 + Math.random() * 10000000);
+        else if (subs < 10000000000) baseViews = Math.floor(subs * 50 + Math.random() * 50000000);
+        else if (subs < 100000000000) baseViews = Math.floor(subs * 80 + Math.random() * 200000000);
+        else baseViews = Math.floor(subs * 100 + Math.random() * 1000000000);
+    } else if (type === 'compilation') {
+        if (subs === 0) baseViews = Math.floor(100 + Math.random() * 200);
+        else if (subs < 100) baseViews = Math.floor(subs * 3 + Math.random() * 500);
+        else if (subs < 1000) baseViews = Math.floor(subs * 5 + Math.random() * 2000);
+        else if (subs < 10000) baseViews = Math.floor(subs * 8 + Math.random() * 10000);
+        else if (subs < 100000) baseViews = Math.floor(subs * 10 + Math.random() * 50000);
+        else if (subs < 1000000) baseViews = Math.floor(subs * 15 + Math.random() * 200000);
+        else if (subs < 10000000) baseViews = Math.floor(subs * 20 + Math.random() * 1000000);
+        else if (subs < 100000000) baseViews = Math.floor(subs * 30 + Math.random() * 5000000);
+        else if (subs < 1000000000) baseViews = Math.floor(subs * 40 + Math.random() * 20000000);
+        else if (subs < 10000000000) baseViews = Math.floor(subs * 60 + Math.random() * 100000000);
+        else if (subs < 100000000000) baseViews = Math.floor(subs * 80 + Math.random() * 500000000);
+        else baseViews = Math.floor(subs * 100 + Math.random() * 2000000000);
+    }
+    return baseViews;
+}
+
+function calculateNewSubs(views, quality, currentSubs) {
+    let subRate = 0.03;
+    if (quality >= 2.5) subRate *= 5; else if (quality >= 2.0) subRate *= 3; else if (quality >= 1.5) subRate *= 2; else if (quality >= 1.0) subRate *= 1.5; else if (quality >= 0.7) subRate *= 1; else subRate *= 0.5;
+    let scaleBonus = 1;
+    if (currentSubs >= 1000000000000) scaleBonus = 1000; else if (currentSubs >= 100000000000) scaleBonus = 500; else if (currentSubs >= 10000000000) scaleBonus = 200; else if (currentSubs >= 1000000000) scaleBonus = 100; else if (currentSubs >= 100000000) scaleBonus = 50; else if (currentSubs >= 10000000) scaleBonus = 20; else if (currentSubs >= 1000000) scaleBonus = 10; else if (currentSubs >= 100000) scaleBonus = 5; else if (currentSubs >= 10000) scaleBonus = 3; else if (currentSubs >= 1000) scaleBonus = 2;
+    let baseSubs = Math.floor(views * subRate * scaleBonus);
+    baseSubs = Math.min(baseSubs, MAX_SUBS_PER_VIDEO);
+    if (baseSubs < 1 && views > 0) baseSubs = 1;
+    return baseSubs;
+}
+
+function publishVideo() { 
+    const ch = getCurrentChannel(); 
+    if (game.money < 50) { alert('資金不足！'); return; } 
+    game.money -= 50; 
+    const sel = getSelection(game.activeChannelIndex); 
+    const genre = GENRES.find(g => g.id === sel.video.genre); 
+    const parts = sel.video.titleParts.map(id => TITLE_PARTS.find(p => p.id === id)); 
+    const thumb = THUMBS.find(t => t.id === sel.video.thumb); 
+    const fullTitle = genre.name + ' ' + parts.map(p => p.text).join(' '); 
+    let quality = 0.5; 
+    const titleAppeal = parts.reduce((sum, p) => sum + p.appeal, 0); 
+    quality += titleAppeal * 0.08; quality += thumb.quality * 0.1; quality += getEquipmentBonus() * 0.05; 
+    if (game.trend === sel.video.genre) quality *= 1.5; 
+    const recentGenres = ch.posts.slice(-5).filter(p => p.type === 'video').map(p => p.genre); 
+    if (recentGenres.filter(g => g === sel.video.genre).length >= 2) quality *= 0.7; 
+    quality *= (0.7 + Math.random() * 0.6); 
+    let baseViews = calculateBaseViews(ch, 'video');
+    if (game.nextVideoBonus > 0) { baseViews = Math.floor(baseViews * (1 + game.nextVideoBonus)); game.nextVideoBonus = 0; } 
+    let views = Math.max(1, Math.floor(baseViews * quality)); 
+    let income = Math.max(20, Math.floor(views * 1.0)); 
+    let newSubs = calculateNewSubs(views, quality, ch.subs);
+    if (quality < 0.5 && ch.subs > 10) { const lossRate = 0.01 + Math.random() * 0.02; newSubs = -Math.floor(ch.subs * lossRate); }
+    let likes = Math.floor(views * (0.05 + quality * 0.05)); 
+    let rating = '😐 普通'; 
+    if (quality >= 2.5) rating = '🔥 超バズった！'; else if (quality >= 2.0) rating = '🔥 バズった！'; else if (quality >= 1.5) rating = '😊 好評'; else if (quality >= 1.0) rating = '🙂 及第点'; else if (quality >= 0.5) rating = '😕 微妙'; else rating = '😢 失敗...'; 
+    let commentPool; 
+    if (quality >= 2.0) commentPool = COMMENTS_VIRAL; else if (quality >= 1.2) commentPool = COMMENTS_GOOD; else if (quality >= 0.7) commentPool = COMMENTS_NORMAL; else commentPool = COMMENTS_BAD; 
+    const comments = []; const commentCount = Math.min(5, Math.max(2, Math.floor(views / 100) + 1)); 
+    for (let i = 0; i < commentCount; i++) comments.push({ user: 'ユーザー' + Math.floor(Math.random() * 9999), text: commentPool[Math.floor(Math.random() * commentPool.length)] }); 
+    const postData = { type:'video', title:fullTitle, genre:sel.video.genre, thumb:thumb.emoji, views, likes, newSubs, income, quality, rating, comments, week:game.week, usedInCompilation: false }; 
+    ch.posts.unshift(postData); ch.subs = Math.max(0, ch.subs + newSubs); ch.totalViews += views; game.money += income; 
+    sel.video = {genre:null,titleParts:[],thumb:null}; 
+    document.querySelectorAll('#genreOptions .option-btn, #titleOptions .option-btn, #thumbOptions .option-btn').forEach(b => b.classList.remove('selected')); 
+    updateVideoPreview(); 
+    const newAwards = checkNewAwards(ch); if (newAwards.length > 0) { playSE('award'); setTimeout(() => { alert(`🏆 新しいアワードを獲得！\n\n${newAwards.map(a => a.emoji + ' ' + a.name).join('\n')}`); }, 500); }
+    playSE('publish'); playSE('coin');
+    if (Math.random() < calculateFireChance()) triggerFireEvent(postData); else showResult(postData, 'video', false); 
+    updateAllUI(); saveGame(); 
+}
+
+function publishShort() { 
+    const ch = getCurrentChannel(); if (game.money < 20) { alert('資金不足！'); return; } game.money -= 20; 
+    const sel = getSelection(game.activeChannelIndex); const genre = GENRES.find(g => g.id === sel.short.genre); 
+    let quality = 0.6 + getEquipmentBonus() * 0.03; if (game.trend === sel.short.genre) quality *= 1.3; quality *= (0.8 + Math.random() * 0.4); 
+    let baseViews = calculateBaseViews(ch, 'short');
+    let views = Math.max(10, Math.floor(baseViews * quality)); let income = Math.max(5, Math.floor(views * 0.3)); 
+    let newSubs = calculateNewSubs(views, quality * 0.7, ch.subs); newSubs = Math.floor(newSubs * 0.7);
+    if (quality < 0.5 && ch.subs > 10) newSubs = -Math.floor(Math.random() * 2); 
+    let likes = Math.floor(views * (0.08 + quality * 0.05)); let rating = '😐 普通'; 
+    if (quality >= 1.8) rating = '🔥 バズった！'; else if (quality >= 1.3) rating = '😊 好評'; else if (quality >= 1.0) rating = '🙂 及第点'; else if (quality >= 0.7) rating = '😕 微妙'; else rating = '😢 失敗...'; 
+    let commentPool; if (quality >= 1.8) commentPool = SHORT_COMMENTS_GOOD; else if (quality >= 1.0) commentPool = SHORT_COMMENTS_NORMAL; else commentPool = SHORT_COMMENTS_BAD; 
+    const comments = []; const commentCount = Math.min(4, Math.max(1, Math.floor(views / 200) + 1)); 
+    for (let i = 0; i < commentCount; i++) comments.push({ user: 'ユーザー' + Math.floor(Math.random() * 9999), text: commentPool[Math.floor(Math.random() * commentPool.length)] }); 
+    const fullTitle = genre.name + 'のショート ' + sel.short.emoji; 
+    const postData = { type:'short', title:fullTitle, genre:sel.short.genre, emoji:sel.short.emoji, views, likes, newSubs, income, quality, rating, comments, week:game.week }; 
+    ch.posts.unshift(postData); ch.subs = Math.max(0, ch.subs + newSubs); ch.totalViews += views; game.money += income; 
+    sel.short = {genre:null, emoji:null}; 
+    document.querySelectorAll('#shortGenreOptions .option-btn, #shortEmojiOptions .option-btn').forEach(b => b.classList.remove('selected')); 
+    updateShortPreview(); 
+    const newAwards = checkNewAwards(ch); if (newAwards.length > 0) { playSE('award'); setTimeout(() => { alert(`🏆 新しいアワードを獲得！\n\n${newAwards.map(a => a.emoji + ' ' + a.name).join('\n')}`); }, 500); }
+    playSE('publish'); playSE('coin');
+    showResult(postData, 'short', false); updateAllUI(); saveGame(); 
+}
+
+function publishCompilation() { 
+    const ch = getCurrentChannel(); const unused = getUnusedVideos(ch); 
+    if (unused.length < 5) { alert('総集編を作成するには、未使用の動画が5本必要です！'); return; } 
+    if (game.money < 100) { alert('資金不足！'); return; } game.money -= 100; 
+    const recentVideos = unused.slice(0, 5); 
+    const avgQuality = recentVideos.reduce((sum, v) => sum + (v.quality || 0.5), 0) / recentVideos.length; 
+    let quality = avgQuality * 1.3 + 0.3; quality *= (0.9 + Math.random() * 0.2); 
+    const pastTotalViews = recentVideos.reduce((sum, v) => sum + v.views, 0); 
+    let baseViews = Math.floor(pastTotalViews * 1.5); if (ch.subs > 0) baseViews += Math.floor(ch.subs * 2); 
+    const calcBase = calculateBaseViews(ch, 'compilation');
+    baseViews = Math.max(baseViews, calcBase);
+    let views = Math.max(100, Math.floor(baseViews * quality)); let income = Math.floor(views * 1.5); 
+    let newSubs = calculateNewSubs(views, quality * 1.2, ch.subs); newSubs = Math.floor(newSubs * 1.2);
+    let likes = Math.floor(views * 0.08); let rating = '😐 普通'; 
+    if (quality >= 1.8) rating = '🔥 神総集編！'; else if (quality >= 1.4) rating = '😊 好評'; else if (quality >= 1.0) rating = '🙂 及第点'; else rating = '😕 微妙'; 
+    const comments = []; const commentCount = Math.min(6, Math.max(3, Math.floor(views / 150) + 2)); 
+    for (let i = 0; i < commentCount; i++) comments.push({ user: 'ユーザー' + Math.floor(Math.random() * 9999), text: COMPILATION_COMMENTS[Math.floor(Math.random() * COMPILATION_COMMENTS.length)] }); 
+    const genres = [...new Set(recentVideos.map(v => v.genre))]; 
+    const genreNames = genres.slice(0, 3).map(gid => { const g = GENRES.find(x => x.id === gid); return g ? g.name : ''; }).filter(Boolean).join('・'); 
+    const fullTitle = `【総集編】${genreNames || '人気'}動画まとめ 🎬✨`; 
+    const postData = { type:'compilation', title:fullTitle, genre:'compilation', thumb:'📦', views, likes, newSubs, income, quality, rating, comments, week:game.week, sourceVideos:recentVideos.map(v => v.title) }; 
+    ch.posts.unshift(postData); ch.subs += newSubs; ch.totalViews += views; game.money += income; 
+    recentVideos.forEach(v => { const bonus = Math.floor(v.views * 0.2); v.views += bonus; ch.totalViews += bonus; v.usedInCompilation = true; v.compilationCount = (v.compilationCount || 0) + 1; }); 
+    const newAwards = checkNewAwards(ch); if (newAwards.length > 0) { playSE('award'); setTimeout(() => { alert(`🏆 新しいアワードを獲得！\n\n${newAwards.map(a => a.emoji + ' ' + a.name).join('\n')}`); }, 500); }
+    playSE('publish'); playSE('levelup');
+    showResult(postData, 'compilation', false); updateAllUI(); saveGame(); 
+}
+
+function postCommunity() { 
+    const ch = getCurrentChannel(); const sel = getSelection(game.activeChannelIndex); 
+    const genre = GENRES.find(g => g.id === sel.community.genre); const postType = POST_TYPES.find(p => p.id === sel.community.postType); 
+    const text = document.getElementById('communityTextInput').value.trim(); const emoji = sel.community.emoji; 
+    if (!genre || !postType || !text || !emoji) return; 
+    const newlyUnlocked = checkSecretKeyword(text); 
+    let reach = Math.max(5, Math.floor(ch.subs * 0.3 + Math.random() * 20)); 
+    const isTrendMatch = game.trend === sel.community.genre; if (isTrendMatch) reach = Math.floor(reach * 1.5); 
+    let engagementRate = 0.3 + Math.random() * 0.4; let subsMultiplier = 1; let commentMultiplier = 1; let nextVideoBonus = 0; 
+    switch(postType.effect) { case 'subs': subsMultiplier = 1.5; break; case 'engagement': engagementRate += 0.2; break; case 'comments': commentMultiplier = 2; break; case 'nextVideo': nextVideoBonus = 0.1; break; } 
+    const engagement = Math.floor(reach * engagementRate); const likes = Math.floor(engagement * 0.7); const commentCount = Math.floor(engagement * 0.3 * commentMultiplier); 
+    let newSubs = 0;
+    if (ch.subs < 1000) newSubs = Math.floor(Math.random() * 10 * subsMultiplier); else if (ch.subs < 10000) newSubs = Math.floor(Math.random() * 50 * subsMultiplier); else if (ch.subs < 100000) newSubs = Math.floor(Math.random() * 500 * subsMultiplier); else if (ch.subs < 1000000) newSubs = Math.floor(Math.random() * 5000 * subsMultiplier); else if (ch.subs < 10000000) newSubs = Math.floor(Math.random() * 50000 * subsMultiplier); else if (ch.subs < 100000000) newSubs = Math.floor(Math.random() * 200000 * subsMultiplier); else if (ch.subs < 1000000000) newSubs = Math.floor(Math.random() * 1000000 * subsMultiplier); else if (ch.subs < 10000000000) newSubs = Math.floor(Math.random() * 5000000 * subsMultiplier); else if (ch.subs < 100000000000) newSubs = Math.floor(Math.random() * 10000000 * subsMultiplier); else newSubs = Math.floor(Math.random() * 50000000 * subsMultiplier);
+    newSubs = Math.min(newSubs, MAX_SUBS_PER_VIDEO);
+    const commentPool = COMMUNITY_COMMENTS[postType.effect] || COMMUNITY_COMMENTS.chat; 
+    const comments = []; for (let i = 0; i < Math.min(4, commentCount); i++) comments.push({ user: 'ユーザー' + Math.floor(Math.random() * 9999), text: commentPool[Math.floor(Math.random() * commentPool.length)] }); 
+    const postData = { type:'community', genre: sel.community.genre, postType: sel.community.postType, text, emoji, reach, likes, commentCount, newSubs, comments, week:game.week, isTrendMatch }; 
+    ch.posts.unshift(postData); ch.subs += newSubs;
+    if (nextVideoBonus > 0) game.nextVideoBonus = (game.nextVideoBonus || 0) + nextVideoBonus; 
+    document.getElementById('communityTextInput').value = ''; sel.community = {genre:null, postType:null, emoji:null}; 
+    document.querySelectorAll('#communityGenreOptions .option-btn, #postTypeOptions .option-btn, #communityEmojiOptions .option-btn').forEach(b => b.classList.remove('selected')); 
+    document.getElementById('postTypeDesc').textContent = '投稿タイプを選ぶと効果が表示されます...'; 
+    updateCommunityPreview(); updateCommunityBtn(); 
+    document.getElementById('resultTitle').textContent = '💬 コミュニティ投稿結果'; document.getElementById('resultViews').textContent = formatNum(reach); document.getElementById('resultViewsLabel').textContent = 'リーチ（表示回数）'; document.getElementById('resultLikes').textContent = formatNum(likes); document.getElementById('resultLikesLabel').textContent = 'いいね'; document.getElementById('resultSubs').textContent = '+' + formatNum(newSubs); document.getElementById('resultMoney').textContent = '0円'; document.getElementById('resultRating').textContent = '😊'; document.getElementById('commentsTitle').textContent = '💬 ファンの反応'; 
+    const commentsDiv = document.getElementById('resultComments'); commentsDiv.innerHTML = ''; 
+    if (isTrendMatch) { const trendDiv = document.createElement('div'); trendDiv.style.cssText = 'margin-bottom:15px; padding:10px; background:rgba(255,140,0,0.2); border-radius:8px; border-left:3px solid #ff8c00;'; trendDiv.innerHTML = `<div style="color:#ff8c00; font-weight:bold; margin-bottom:5px;">🔥 トレンドジャンル一致ボーナス！</div><div style="font-size:0.85rem; color:#aaa;">リーチが1.5倍になりました！</div>`; commentsDiv.appendChild(trendDiv); } 
+    if (nextVideoBonus > 0) { const bonusDiv = document.createElement('div'); bonusDiv.style.cssText = 'margin-bottom:15px; padding:10px; background:rgba(0,188,212,0.2); border-radius:8px; border-left:3px solid #00bcd4;'; bonusDiv.innerHTML = `<div style="color:#00bcd4; font-weight:bold; margin-bottom:5px;">📢 予告ボーナス！</div><div style="font-size:0.85rem; color:#aaa;">次回の動画投稿で再生数+${Math.floor(nextVideoBonus*100)}%</div>`; commentsDiv.appendChild(bonusDiv); } 
+    if (comments.length === 0) commentsDiv.innerHTML += '<div style="color:#888; text-align:center; padding:20px;">まだ反応はありません</div>'; else comments.forEach(c => { const div = document.createElement('div'); div.className = 'comment'; div.innerHTML = `<div class="comment-user">@${c.user}</div><div>${c.text}</div>`; commentsDiv.appendChild(div); }); 
+    document.getElementById('resultModal').classList.add('active'); 
+    playSE('success');
+    if (newlyUnlocked) { playSE('unlock'); setTimeout(() => alert('✨🎉 隠しテーマが解放されました！\n\n設定画面の「幻のテーマ」を確認してください！'), 500); } 
+    renderCommunityList(); updateAllUI(); saveGame(); 
+}
+
+function showResult(v, type, isFire) { const isShort = type === 'short'; const isCompilation = type === 'compilation'; document.getElementById('resultTitle').textContent = isFire ? '🔥 炎上イベント' : (isCompilation ? '📦 総集編結果' : (isShort ? '⚡ ショート結果' : '📊 動画結果')); document.getElementById('resultViews').textContent = formatNum(v.views) + '回'; document.getElementById('resultViewsLabel').textContent = '再生数'; document.getElementById('resultLikes').textContent = formatNum(v.likes); document.getElementById('resultLikesLabel').textContent = '高評価'; document.getElementById('resultSubs').textContent = (v.newSubs >= 0 ? '+' : '') + formatNum(v.newSubs); document.getElementById('resultMoney').textContent = '+' + formatNum(v.income) + '円'; document.getElementById('resultRating').textContent = v.rating; document.getElementById('commentsTitle').textContent = '💬 コメント'; const commentsDiv = document.getElementById('resultComments'); commentsDiv.innerHTML = ''; if (isCompilation && v.sourceVideos) { const sourceDiv = document.createElement('div'); sourceDiv.style.cssText = 'margin-bottom:15px; padding:10px; background:var(--bg-light); border-radius:8px;'; sourceDiv.innerHTML = `<div style="color:#9c27b0; font-weight:bold; margin-bottom:8px;">📹 対象動画（消費済み・再生数+20%ボーナス）</div><div style="font-size:0.85rem; color:#aaa; line-height:1.6;">${v.sourceVideos.map(t => '• ' + t).join('<br>')}</div>`; commentsDiv.appendChild(sourceDiv); } v.comments.forEach(c => { const div = document.createElement('div'); div.className = 'comment' + (c.isFire ? ' fire' : ''); div.innerHTML = `<div class="comment-user">${c.isFire ? '🔥' : '@'}${c.user}</div><div>${c.text}</div>`; commentsDiv.appendChild(div); }); document.getElementById('resultModal').classList.add('active'); }
+
+function closeModal() { document.getElementById('resultModal').classList.remove('active'); }
+function confirmReset() { document.getElementById('resetModal').classList.add('active'); }
+function closeResetModal() { document.getElementById('resetModal').classList.remove('active'); }
+function executeReset() { localStorage.removeItem('ytlife_save'); location.reload(); }
+
+function renderVideoList() { const ch = getCurrentChannel(); const list = document.getElementById('videoList'); if (ch.posts.length === 0) { list.innerHTML = '<div class="empty-state">まだ投稿がありません</div>'; return; } list.innerHTML = ''; ch.posts.forEach(v => { const item = document.createElement('div'); item.className = 'video-item'; let typeLabel, thumbContent, thumbClass; if (v.type === 'video') { typeLabel = '<span class="type-badge ' + (v.isFire ? 'fire' : 'video') + '">' + (v.isFire ? '🔥炎上' : '動画') + '</span>'; thumbContent = v.thumb || '🎬'; thumbClass = v.isFire ? 'fire' : ''; } else if (v.type === 'short') { typeLabel = '<span class="type-badge short">ショート</span>'; thumbContent = v.emoji || '⚡'; thumbClass = 'short'; } else if (v.type === 'compilation') { typeLabel = '<span class="type-badge compilation">総集編</span>'; thumbContent = v.thumb || '📦'; thumbClass = 'compilation'; } else if (v.type === 'community') { const pt = POST_TYPES.find(p => p.id === v.postType); const gn = GENRES.find(g => g.id === v.genre); typeLabel = `<span class="type-badge community">💬${pt ? pt.name : 'コミュニティ'}</span>`; thumbContent = gn ? gn.name.split(' ')[0] : '💬'; thumbClass = 'community'; } const usedBadge = v.usedInCompilation ? '<span class="used-badge">📦済</span>' : ''; const title = v.type === 'community' ? (v.text.substring(0, 30) + (v.text.length > 30 ? '...' : '')) : v.title; item.innerHTML = `<div class="video-thumb ${thumbClass}">${thumbContent}</div><div class="video-details"><h4>${typeLabel}${title}${usedBadge}</h4><div class="meta">第${v.week}週 ・ ${v.rating || ''}${v.isFire ? ' 🔥' : ''}${v.isTrendMatch ? ' 🔥トレンド' : ''}</div></div><div class="video-results"><div class="views">${formatNum(v.views || v.reach || 0)}${v.type === 'community' ? '人' : '回'}</div><div style="color:#aaa; font-size:0.75rem;">👍${formatNum(v.likes)} / 💰${formatNum(v.income || 0)}円</div></div>`; list.appendChild(item); }); }
+
+function renderCommunityList() { const ch = getCurrentChannel(); const list = document.getElementById('communityList'); const communityPosts = ch.posts.filter(p => p.type === 'community'); if (communityPosts.length === 0) { list.innerHTML = '<div class="empty-state">コミュニティ投稿がありません</div>'; return; } list.innerHTML = ''; communityPosts.forEach(p => { const pt = POST_TYPES.find(x => x.id === p.postType); const gn = GENRES.find(g => g.id === p.genre); const div = document.createElement('div'); div.className = 'community-post'; div.innerHTML = `<div class="post-header"><div class="post-icon">${ch.icon}</div><div><div class="post-name">${ch.name}${pt ? `<span class="post-type-badge">${pt.name}</span>` : ''}</div><div class="post-time">第${p.week}週${gn ? ' ・ ' + gn.name : ''}${p.isTrendMatch ? ' 🔥トレンド' : ''}</div></div></div><div class="post-text">${p.emoji} ${p.text}</div><div class="post-stats"><span>👁️ ${formatNum(p.reach)}人</span><span>❤️ ${formatNum(p.likes)}</span><span>💬 ${p.commentCount}</span>${p.newSubs > 0 ? `<span style="color:#2ba640;">+${formatNum(p.newSubs)}登録者</span>` : ''}</div>`; list.appendChild(div); }); }
+
+function renderShop() { const grid = document.getElementById('shopGrid'); grid.innerHTML = ''; SHOP_ITEMS.forEach(item => { const level = game.equipment[item.id] || 0; const price = Math.floor(item.basePrice * Math.pow(1.8, level)); const div = document.createElement('div'); div.className = 'shop-item'; div.innerHTML = `<h4>${item.name} <span class="global-badge">全ch共通</span></h4><p>${item.desc}</p><div class="level">Lv.${level} / 10</div><button class="btn" ${level >= 10 || game.money < price ? 'disabled' : ''} onclick="buyItem('${item.id}')">${level >= 10 ? 'MAX' : '購入 ' + formatNum(price) + '円'}</button>`; grid.appendChild(div); }); }
+function buyItem(id) { const item = SHOP_ITEMS.find(i => i.id === id); const level = game.equipment[id] || 0; const price = Math.floor(item.basePrice * Math.pow(1.8, level)); if (game.money < price || level >= 10) return; game.money -= price; game.equipment[id] = level + 1; playSE('coin'); updateAllUI(); saveGame(); alert(`🛠️ ${item.name} を Lv.${level + 1} に強化しました！`); }
+
+function renderSettings() { const fireToggle = document.getElementById('fireToggle'); if (game.fireEnabled) fireToggle.classList.add('on'); else fireToggle.classList.remove('on'); const decayToggle = document.getElementById('decayToggle'); if (decayToggle) { if (game.subscriberDecayEnabled) decayToggle.classList.add('on'); else decayToggle.classList.remove('on'); } const seToggle = document.getElementById('seToggle'); if (seToggle) { if (game.seEnabled) seToggle.classList.add('on'); else seToggle.classList.remove('on'); } renderThemeGrids(); document.getElementById('playTime').textContent = game.week; const totalPosts = game.channels.reduce((sum, ch) => sum + ch.posts.length, 0); document.getElementById('totalPosts').textContent = totalPosts; document.getElementById('fireCount').textContent = game.fireCount; }
+
+function toggleDecay() { game.subscriberDecayEnabled = !game.subscriberDecayEnabled; const toggle = document.getElementById('decayToggle'); if (game.subscriberDecayEnabled) toggle.classList.add('on'); else toggle.classList.remove('on'); saveGame(); updateDecayWarning(); alert(game.subscriberDecayEnabled ? '📉 登録者減少システムがONになりました！' : '📉 登録者減少システムがOFFになりました。\n\n登録者は絶対に減りません。'); }
+function toggleSE() { game.seEnabled = !game.seEnabled; const toggle = document.getElementById('seToggle'); if (game.seEnabled) { toggle.classList.add('on'); playSE('success'); } else { toggle.classList.remove('on'); } saveGame(); alert(game.seEnabled ? '🔊 効果音がONになりました' : '🔇 効果音がOFFになりました'); }
+
+function isThemeUnlocked(theme) { const ch = getCurrentChannel(); if (theme.reqType === 'views') { const totalViews = game.channels.reduce((sum, c) => sum + (c.totalViews || 0), 0); return totalViews >= theme.requirement; } else { return ch.subs >= theme.requirement; } }
+
+function renderThemeGrids() { const ch = getCurrentChannel(); const freeGrid = document.getElementById('freeThemeGrid'); freeGrid.innerHTML = ''; THEMES.free.forEach(theme => { const div = document.createElement('div'); const isSelected = game.currentTheme === theme.id; div.className = 'theme-item' + (isSelected ? ' selected' : ''); div.onclick = () => { applyTheme(theme.id); }; div.innerHTML = `<div class="theme-preview" style="background:${theme.gradient};"></div><div class="theme-name">${theme.name}</div><div class="theme-price">無料</div>`; freeGrid.appendChild(div); }); const paidGrid = document.getElementById('paidThemeGrid'); paidGrid.innerHTML = ''; THEMES.paid.forEach(theme => { const div = document.createElement('div'); const isUnlocked = game.unlockedThemes.includes(theme.id); const isSelected = game.currentTheme === theme.id; div.className = 'theme-item' + (isSelected ? ' selected' : '') + (!isUnlocked ? ' locked' : ''); div.onclick = () => { if (!isUnlocked) { if (game.money >= theme.price) { if (confirm(`${theme.name} を${formatNum(theme.price)}円で購入しますか？`)) { game.money -= theme.price; game.unlockedThemes.push(theme.id); applyTheme(theme.id); playSE('unlock'); updateAllUI(); saveGame(); alert(`🎨 ${theme.name} を購入しました！`); } } else alert(`💰 資金不足！${formatNum(theme.price)}円必要です`); } else applyTheme(theme.id); }; div.innerHTML = `<div class="theme-preview" style="background:${theme.gradient};"></div><div class="theme-name">${theme.name}</div>${isUnlocked ? '<div class="theme-price">✅ 解放済み</div>' : `<div class="theme-price">💰 ${formatNum(theme.price)}円</div>`}`; paidGrid.appendChild(div); }); const rewardGrid = document.getElementById('rewardThemeGrid'); rewardGrid.innerHTML = ''; THEMES.reward.forEach(theme => { const div = document.createElement('div'); const reached = isThemeUnlocked(theme); const isSelected = game.currentTheme === theme.id; if (reached && !game.unlockedThemes.includes(theme.id)) { game.unlockedThemes.push(theme.id); playSE('unlock'); setTimeout(() => alert(`🏆 テーマ「${theme.name}」解放！`), 300); } const actuallyUnlocked = game.unlockedThemes.includes(theme.id); div.className = 'theme-item' + (isSelected ? ' selected' : '') + (!actuallyUnlocked ? ' locked' : ''); div.onclick = () => { if (!actuallyUnlocked) { let currentValue = 0; if (theme.reqType === 'views') currentValue = game.channels.reduce((sum, c) => sum + (c.totalViews || 0), 0); else currentValue = ch.subs; alert(`🏆 ${theme.reqText}で解放されます！\n現在：${formatNum(currentValue)}`); } else applyTheme(theme.id); }; div.innerHTML = `<div class="theme-preview" style="background:${theme.gradient};"></div><div class="theme-name">${theme.name}</div>${actuallyUnlocked ? '<div class="theme-price">✅ 解放済み</div>' : `<div class="theme-requirement">🏆 ${theme.reqText}</div>`}`; rewardGrid.appendChild(div); }); const legendaryGrid = document.getElementById('legendaryThemeGrid'); legendaryGrid.innerHTML = ''; THEMES.legendary.forEach(theme => { const div = document.createElement('div'); const actuallyUnlocked = game.unlockedThemes.includes(theme.id); const isSelected = game.currentTheme === theme.id; const displayName = actuallyUnlocked ? theme.displayName : theme.name; div.className = 'theme-item legendary' + (isSelected ? ' selected' : '') + (!actuallyUnlocked ? ' locked' : ''); div.onclick = () => { if (!actuallyUnlocked) alert('✨ 謎のテーマ...\n\n何かが起こると解放されるかもしれません...\n（ヒント：コミュニティ投稿で「dougtube」を使ってみて？）'); else applyTheme(theme.id); }; div.innerHTML = `<div class="theme-preview" style="background:${theme.gradient};"></div><div class="theme-name">${displayName}</div>${actuallyUnlocked ? '<div class="theme-price">✅ 解放済み</div>' : '<div class="theme-requirement">❓ ？？？</div>'}`; legendaryGrid.appendChild(div); }); }
+
+function toggleFire() { game.fireEnabled = !game.fireEnabled; const toggle = document.getElementById('fireToggle'); if (game.fireEnabled) toggle.classList.add('on'); else toggle.classList.remove('on'); saveGame(); alert(game.fireEnabled ? '🔥 炎上イベントがONになりました！\nどんな動画でも5%の確率で炎上します' : '🔥 炎上イベントがOFFになりました'); }
+function updateTrend() { game.trend = GENRES[Math.floor(Math.random() * GENRES.length)].id; }
+function getTrendName() { if (!game.trend) return 'なし'; return GENRES.find(g => g.id === game.trend).name; }
+
+function nextWeek() {
+    game.week++; updateTrend();
+    if (game.subscriberDecayEnabled) {
+        let decayMessages = [];
+        game.channels.forEach((ch, idx) => {
+            const lastVideoWeek = getLastVideoWeek(ch);
+            if (lastVideoWeek === null) return;
+            const weeksSinceLastVideo = game.week - lastVideoWeek;
+            if (weeksSinceLastVideo >= DECAY_WEEKS_THRESHOLD) {
+                const decayAmount = Math.floor(ch.subs / 10);
+                if (decayAmount > 0) { ch.subs = Math.max(0, ch.subs - decayAmount); decayMessages.push(`📉 「${ch.name}」の登録者が${formatNum(decayAmount)}人減少しました（4週間未投稿）`); }
+            }
+        });
+        if (decayMessages.length > 0) { playSE('warning'); setTimeout(() => { alert('⚠️ 登録者減少のお知らせ\n\n' + decayMessages.join('\n\n')); }, 300); }
+    }
+    game.channels.forEach(ch => { let weeklyIncome = 0; if (ch.subs >= 1000000000000) weeklyIncome = Math.floor(ch.subs * 50); else if (ch.subs >= 100000000000) weeklyIncome = Math.floor(ch.subs * 20); else if (ch.subs >= 10000000000) weeklyIncome = Math.floor(ch.subs * 10); else if (ch.subs >= 1000000000) weeklyIncome = Math.floor(ch.subs * 10); else if (ch.subs >= 100000000) weeklyIncome = Math.floor(ch.subs * 5); else if (ch.subs >= 10000000) weeklyIncome = Math.floor(ch.subs * 3); else if (ch.subs >= 1000000) weeklyIncome = Math.floor(ch.subs * 2); else if (ch.subs >= 100000) weeklyIncome = Math.floor(ch.subs * 1); else if (ch.subs >= 10000) weeklyIncome = Math.floor(ch.subs * 0.5); else if (ch.subs >= 1000) weeklyIncome = Math.floor(ch.subs * 0.3); else if (ch.subs >= 100) weeklyIncome = Math.floor(ch.subs * 0.2); else if (ch.subs >= 10) weeklyIncome = 10; if (weeklyIncome > 0) { game.money += weeklyIncome; ch.totalViews += Math.floor(weeklyIncome * 2); } });
+    game.channels.forEach(ch => { const newAwards = checkNewAwards(ch); if (newAwards.length > 0) { playSE('award'); setTimeout(() => { alert(`🏆 ${ch.name} が新しいアワードを獲得！\n\n${newAwards.map(a => a.emoji + ' ' + a.name).join('\n')}`); }, 500); } });
+    playSE('coin'); updateAllUI(); saveGame();
+    alert('📅 ' + game.week + '週目！\n🔥 トレンド：' + getTrendName());
+}
+
+function showMinigameView(viewId) { document.getElementById('minigameSelect').style.display = 'none'; document.getElementById('jankenGame').style.display = 'none'; document.getElementById('reflexGame').style.display = 'none'; document.getElementById('landingGame').style.display = 'none'; document.getElementById(viewId).style.display = 'block'; }
+function backToMinigame() { if (reflexState.timeoutId) { clearTimeout(reflexState.timeoutId); reflexState.timeoutId = null; } reflexState.started = false; landingState.running = false; landingState.ended = false; if (landingState.animationId) cancelAnimationFrame(landingState.animationId); document.getElementById('minigameSelect').style.display = 'grid'; document.getElementById('jankenGame').style.display = 'none'; document.getElementById('reflexGame').style.display = 'none'; document.getElementById('landingGame').style.display = 'none'; updateMiniGameStats(); }
+function updateMiniGameStats() { document.getElementById('jankenWins').textContent = game.miniGameStats.jankenWins; document.getElementById('reflexBest').textContent = game.miniGameStats.reflexBest ? game.miniGameStats.reflexBest.toFixed(2) + '秒' : '-'; document.getElementById('landingSuccessCount').textContent = game.miniGameStats.landingSuccess; document.getElementById('miniGameProfit').textContent = formatNum(game.miniGameStats.profit) + '円'; }
+
+function startJanken() { showMinigameView('jankenGame'); resetJanken(); }
+function resetJanken() { document.getElementById('playerHand').textContent = '❓'; document.getElementById('aiHand').textContent = '❓'; document.getElementById('jankenMessage').textContent = '手を選んでください！'; document.getElementById('jankenMessage').style.color = '#aaa'; document.getElementById('jankenResult').innerHTML = ''; document.getElementById('jankenButtons').style.display = 'grid'; }
+function playJanken(playerChoice) {
+    const choices = ['guu', 'choki', 'paa']; const emojis = { guu: '🪨', choki: '✂️', paa: '📄' };
+    const aiChoice = choices[Math.floor(Math.random() * 3)];
+    document.getElementById('playerHand').textContent = emojis[playerChoice]; document.getElementById('aiHand').textContent = emojis[aiChoice];
+    document.getElementById('jankenButtons').style.display = 'none';
+    if (game.money < 100) { document.getElementById('jankenMessage').textContent = '💰 資金不足！参加費100円が必要です'; document.getElementById('jankenMessage').style.color = '#ff4500'; setTimeout(() => { resetJanken(); }, 2000); return; }
+    game.money -= 100; game.miniGameStats.profit -= 100;
+    let result, resultText, resultClass, moneyChange;
+    if (playerChoice === aiChoice) { result = 'draw'; resultText = '🤝 あいこ！'; resultClass = 'draw'; moneyChange = 100; document.getElementById('jankenMessage').textContent = 'あいこなので参加費返金！'; document.getElementById('jankenMessage').style.color = '#ffd700'; }
+    else if ((playerChoice === 'guu' && aiChoice === 'choki') || (playerChoice === 'choki' && aiChoice === 'paa') || (playerChoice === 'paa' && aiChoice === 'guu')) { result = 'win'; resultText = '🎉 勝ち！'; resultClass = 'win'; moneyChange = 300; game.miniGameStats.jankenWins++; document.getElementById('jankenMessage').textContent = 'おめでとう！+300円獲得！'; document.getElementById('jankenMessage').style.color = '#2ba640'; playSE('coin'); }
+    else { result = 'lose'; resultText = '😢 負け...'; resultClass = 'lose'; moneyChange = 0; document.getElementById('jankenMessage').textContent = '残念...また挑戦しよう！'; document.getElementById('jankenMessage').style.color = '#ff4500'; }
+    game.money += moneyChange; game.miniGameStats.profit += moneyChange;
+    document.getElementById('jankenResult').innerHTML = `<div class="janken-result ${resultClass}">${resultText}<br><span style="font-size:1rem;">${result === 'win' ? '<strong style="color:#ffd700;">+300円獲得！</strong>' : result === 'draw' ? '<strong style="color:#ffd700;">+100円返金</strong>' : '<strong style="color:#ff4500;">-100円</strong>'}</span></div><button class="btn" onclick="resetJanken()" style="margin-top:10px;">🔄 もう一回（100円）</button>`;
+    updateAllUI(); updateMiniGameStats(); saveGame();
+}
+
+function startReflex() { showMinigameView('reflexGame'); resetReflex(); }
+function resetReflex() { const display = document.getElementById('reflexDisplay'); display.className = 'reflex-display waiting'; display.textContent = 'スタートボタンを押してね'; display.style.background = '#ff4500'; document.getElementById('reflexMessage').style.display = 'block'; document.getElementById('reflexTimeDisplay').style.display = 'none'; document.getElementById('reflexResult').innerHTML = ''; document.getElementById('reflexStartBtn').style.display = 'inline-block'; document.getElementById('reflexStartBtn').disabled = false; reflexState.started = false; reflexState.finished = false; if (reflexState.timeoutId) { clearTimeout(reflexState.timeoutId); reflexState.timeoutId = null; } }
+function initReflex() {
+    if (game.money < 150) { alert('💰 資金不足！参加費150円が必要です'); return; }
+    game.money -= 150; game.miniGameStats.profit -= 150; updateAllUI(); saveGame();
+    const display = document.getElementById('reflexDisplay'); display.className = 'reflex-display waiting'; display.textContent = '赤のまま...緑になったらタップ！'; display.style.background = '#ff4500';
+    document.getElementById('reflexMessage').style.display = 'none'; document.getElementById('reflexStartBtn').disabled = true; document.getElementById('reflexResult').innerHTML = '';
+    reflexState.started = true; reflexState.finished = false;
+    const delay = 1500 + Math.random() * 2500;
+    reflexState.timeoutId = setTimeout(() => { display.className = 'reflex-display ready'; display.textContent = '🟢 タップ！！'; display.style.background = '#2ba640'; reflexState.greenTime = Date.now(); playSE('click'); }, delay);
+}
+function tapReflex() {
+    if (!reflexState.started || reflexState.finished) return;
+    const display = document.getElementById('reflexDisplay');
+    if (display.classList.contains('waiting')) {
+        reflexState.finished = true; if (reflexState.timeoutId) { clearTimeout(reflexState.timeoutId); reflexState.timeoutId = null; }
+        display.className = 'reflex-display result'; display.style.background = 'var(--bg-mid)'; display.innerHTML = `<div style="color:#ff4500; font-size:2rem;">❌ フライング！</div>`;
+        document.getElementById('reflexResult').innerHTML = `<div class="landing-result fail">💥 フライング！<br><span style="font-size:1rem;"><strong style="color:#ff4500;">-150円</strong></span></div><button class="btn" onclick="resetReflex()" style="margin-top:10px;">🔄 もう一回（150円）</button>`;
+        reflexState.started = false; updateMiniGameStats(); return;
+    }
+    if (display.classList.contains('ready')) {
+        reflexState.finished = true; const reactionTime = (Date.now() - reflexState.greenTime) / 1000;
+        display.className = 'reflex-display result'; display.style.background = 'var(--bg-mid)'; display.innerHTML = `<div style="color:#2ba640;">反応時間:</div>`;
+        document.getElementById('reflexTimeDisplay').style.display = 'block'; document.getElementById('reflexTimeDisplay').textContent = reactionTime.toFixed(2) + '秒';
+        if (!game.miniGameStats.reflexBest || reactionTime < game.miniGameStats.reflexBest) game.miniGameStats.reflexBest = reactionTime;
+        let reward, rewardText;
+        if (reactionTime <= 0.3) { reward = 500; rewardText = '⚡ 超高速！+500円'; } else if (reactionTime <= 0.5) { reward = 300; rewardText = '✨ 速い！+300円'; } else { reward = 150; rewardText = '👍 クリア！+150円'; }
+        game.money += reward; game.miniGameStats.profit += reward;
+        document.getElementById('reflexResult').innerHTML = `<div class="landing-result success">🎉 ${rewardText}<br><span style="font-size:1rem; color:#aaa;">反応時間: ${reactionTime.toFixed(2)}秒</span></div><button class="btn" onclick="resetReflex()" style="margin-top:10px;">🔄 もう一回（150円）</button>`;
+        reflexState.started = false; playSE('coin'); updateAllUI(); updateMiniGameStats(); saveGame();
+    }
+}
+
+function showLandingGame() { showMinigameView('landingGame'); setTimeout(() => { initLandingCanvas(); document.getElementById('startLandingBtn').style.display = 'inline-block'; document.getElementById('retryLandingBtn').style.display = 'none'; document.getElementById('landingResult').style.display = 'none'; }, 100); }
+function initLandingCanvas() { const canvas = document.getElementById('landingCanvas'); if (!canvas) return; const ctx = canvas.getContext('2d'); canvas.width = Math.min(600, canvas.parentElement.clientWidth - 4); canvas.height = 400; if (!landingState.running) drawLandingIdle(ctx, canvas); }
+function drawLandingIdle(ctx, canvas) { const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height); gradient.addColorStop(0, '#000428'); gradient.addColorStop(1, '#004e92'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#fff'; for (let i = 0; i < 50; i++) { const x = (i * 37) % canvas.width; const y = (i * 23) % (canvas.height * 0.7); ctx.fillRect(x, y, 1.5, 1.5); } ctx.fillStyle = '#555'; ctx.fillRect(0, canvas.height - 40, canvas.width, 40); const padX = canvas.width / 2 - 60; ctx.fillStyle = '#2ba640'; ctx.fillRect(padX, canvas.height - 45, 120, 5); ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎯 LANDING PAD', canvas.width / 2, canvas.height - 52); ctx.beginPath(); ctx.moveTo(canvas.width / 2, 100); ctx.lineTo(canvas.width / 2 - 15, 130); ctx.lineTo(canvas.width / 2 + 15, 130); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#aaa'; ctx.font = '16px sans-serif'; ctx.fillText('🚀 開始ボタンを押してプレイ！', canvas.width / 2, 180); }
+function startLandingGame() { const canvas = document.getElementById('landingCanvas'); landingState.running = true; landingState.ended = false; landingState.ship = { x: canvas.width / 2 + (Math.random() - 0.5) * 100, y: 30, vx: (Math.random() - 0.5) * 1, vy: 0, angle: 0, fuel: 150 }; landingState.pad = { x: Math.random() * (canvas.width - 200) + 50, width: 120 }; document.getElementById('startLandingBtn').style.display = 'none'; document.getElementById('retryLandingBtn').style.display = 'none'; document.getElementById('landingResult').style.display = 'none'; if (landingState.animationId) cancelAnimationFrame(landingState.animationId); landingLoop(); }
+function retryLandingGame() { startLandingGame(); }
+function landingLoop() { const canvas = document.getElementById('landingCanvas'); const ctx = canvas.getContext('2d'); const ship = landingState.ship; if (!landingState.running || landingState.ended) return; const gravity = 0.03, thrust = 0.2, moveSpeed = 0.12, maxSpeed = 5; ship.vy += gravity; if (landingState.keys.up && ship.fuel > 0) { ship.vy -= thrust; ship.fuel = Math.max(0, ship.fuel - 0.2); } if (landingState.keys.left) { ship.vx -= moveSpeed; ship.angle = -0.2; } else if (landingState.keys.right) { ship.vx += moveSpeed; ship.angle = 0.2; } else ship.angle = 0; ship.vx = Math.max(-maxSpeed, Math.min(maxSpeed, ship.vx)); ship.vy = Math.max(-maxSpeed * 2, Math.min(maxSpeed * 2, ship.vy)); ship.x += ship.vx; ship.y += ship.vy; if (ship.x < 15) { ship.x = 15; ship.vx = 0; } if (ship.x > canvas.width - 15) { ship.x = canvas.width - 15; ship.vx = 0; } const groundY = canvas.height - 40; const shipBottom = ship.y + 15; updateJudgePanel(ship, canvas); if (shipBottom >= groundY) { const onPad = ship.x >= landingState.pad.x && ship.x <= landingState.pad.x + landingState.pad.width; const vSpeed = Math.abs(ship.vy); const hSpeed = Math.abs(ship.vx); landingState.ended = true; landingState.running = false; if (onPad && vSpeed <= 2 && hSpeed <= 1 && ship.fuel >= 0) { game.money += 500; game.miniGameStats.landingSuccess++; game.miniGameStats.profit += 500; showLandingResult(true, vSpeed, ship.fuel, hSpeed); showBigSuccess(); drawFireworks(ctx, canvas); playSE('coin'); } else { game.money = Math.max(0, game.money - 200); game.miniGameStats.profit -= 200; showLandingResult(false, vSpeed, ship.fuel, hSpeed, onPad); } updateAllUI(); updateMiniGameStats(); saveGame(); document.getElementById('retryLandingBtn').style.display = 'inline-block'; return; } drawLandingGame(ctx, canvas); const altitude = Math.max(0, Math.floor((groundY - shipBottom) / 2)); document.getElementById('landAltitude').textContent = altitude; document.getElementById('landSpeed').textContent = Math.abs(ship.vy).toFixed(1); document.getElementById('landFuel').textContent = Math.floor(ship.fuel); document.getElementById('landScore').textContent = game.miniGameStats.landingSuccess; const speedStat = document.getElementById('landSpeedStat'); if (Math.abs(ship.vy) > 2) { speedStat.classList.add('danger'); speedStat.classList.remove('safe'); } else { speedStat.classList.remove('danger'); speedStat.classList.add('safe'); } landingState.animationId = requestAnimationFrame(landingLoop); }
+function updateJudgePanel(ship, canvas) { const onPad = ship.x >= landingState.pad.x && ship.x <= landingState.pad.x + landingState.pad.width; const vSpeed = Math.abs(ship.vy); const hSpeed = Math.abs(ship.vx); document.getElementById('judgePos').textContent = onPad ? 'パッド上' : 'パッド外'; document.getElementById('judgePosStatus').textContent = onPad ? '✅' : '❌'; document.getElementById('judgePosStatus').className = 'status ' + (onPad ? 'ok' : 'ng'); document.getElementById('judgeVSpeed').textContent = vSpeed.toFixed(1) + ' m/s (目標: 2以下)'; document.getElementById('judgeVSpeedStatus').textContent = vSpeed <= 2 ? '✅' : '❌'; document.getElementById('judgeVSpeedStatus').className = 'status ' + (vSpeed <= 2 ? 'ok' : 'ng'); document.getElementById('judgeHSpeed').textContent = hSpeed.toFixed(1) + ' m/s (目標: 1以下)'; document.getElementById('judgeHSpeedStatus').textContent = hSpeed <= 1 ? '✅' : '❌'; document.getElementById('judgeHSpeedStatus').className = 'status ' + (hSpeed <= 1 ? 'ok' : 'ng'); document.getElementById('judgeFuel').textContent = Math.floor(ship.fuel) + '% (目標: 0以上)'; document.getElementById('judgeFuelStatus').textContent = ship.fuel >= 0 ? '✅' : '❌'; document.getElementById('judgeFuelStatus').className = 'status ' + (ship.fuel >= 0 ? 'ok' : 'ng'); }
+function drawLandingGame(ctx, canvas) { const ship = landingState.ship; const pad = landingState.pad; const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height); gradient.addColorStop(0, '#000428'); gradient.addColorStop(1, '#004e92'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#fff'; for (let i = 0; i < 50; i++) { const x = (i * 37) % canvas.width; const y = (i * 23) % (canvas.height * 0.7); ctx.fillRect(x, y, 1.5, 1.5); } ctx.fillStyle = '#555'; ctx.fillRect(0, canvas.height - 40, canvas.width, 40); ctx.fillStyle = '#777'; for (let i = 0; i < canvas.width; i += 20) ctx.fillRect(i, canvas.height - 40, 10, 3); ctx.fillStyle = '#2ba640'; ctx.fillRect(pad.x, canvas.height - 45, pad.width, 8); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎯 LANDING PAD', pad.x + pad.width / 2, canvas.height - 52); ctx.strokeStyle = 'rgba(43,166,64,0.5)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(pad.x, canvas.height - 40); ctx.lineTo(pad.x, canvas.height - 100); ctx.moveTo(pad.x + pad.width, canvas.height - 40); ctx.lineTo(pad.x + pad.width, canvas.height - 100); ctx.stroke(); ctx.setLineDash([]); ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.angle); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(-12, 10); ctx.lineTo(12, 10); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#00bcd4'; ctx.beginPath(); ctx.arc(0, -2, 5, 0, Math.PI * 2); ctx.fill(); if (landingState.keys.up && ship.fuel > 0) { ctx.fillStyle = '#ff8c00'; ctx.beginPath(); ctx.moveTo(-8, 10); ctx.lineTo(0, 20 + Math.random() * 10); ctx.lineTo(8, 10); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.moveTo(-4, 10); ctx.lineTo(0, 15 + Math.random() * 5); ctx.lineTo(4, 10); ctx.closePath(); ctx.fill(); } ctx.restore(); const speed = Math.abs(ship.vy); ctx.fillStyle = speed > 2 ? '#ff4500' : '#2ba640'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`速度: ${speed.toFixed(1)} m/s`, 10, 25); ctx.fillStyle = '#333'; ctx.fillRect(10, 35, 100, 10); ctx.fillStyle = ship.fuel > 30 ? '#2ba640' : '#ff4500'; ctx.fillRect(10, 35, Math.min(100, ship.fuel), 10); ctx.strokeStyle = '#fff'; ctx.strokeRect(10, 35, 100, 10); ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.fillText(`燃料: ${Math.floor(ship.fuel)}%`, 10, 60); }
+function showBigSuccess() { const container = document.querySelector('.landing-game-container'); const overlay = document.createElement('div'); overlay.className = 'big-success-overlay'; overlay.textContent = '成功！'; container.appendChild(overlay); setTimeout(() => overlay.remove(), 1500); }
+function drawFireworks(ctx, canvas) { const centerX = canvas.width / 2; const centerY = canvas.height / 2; let frame = 0; const maxFrames = 60; function animate() { if (frame >= maxFrames) return; ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height); for (let i = 0; i < 20; i++) { const angle = (Math.PI * 2 / 20) * i; const distance = frame * 3; const x = centerX + Math.cos(angle) * distance; const y = centerY + Math.sin(angle) * distance; const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff']; ctx.fillStyle = colors[i % colors.length]; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); } frame++; requestAnimationFrame(animate); } animate(); }
+function showLandingResult(success, vSpeed, fuel, hSpeed, onPad) { const resultDiv = document.getElementById('landingResult'); resultDiv.style.display = 'block'; if (success) { resultDiv.className = 'landing-result success'; resultDiv.innerHTML = `🎉 成功！ 🎉<br><span style="font-size:1rem; color:#2ba640;">着陸成功！</span><div class="sub-text">垂直速度: ${vSpeed.toFixed(1)} m/s ✅ | 水平速度: ${hSpeed.toFixed(1)} m/s ✅<br>残り燃料: ${Math.floor(fuel)}% ✅<br><strong style="color:#ffd700; font-size:1.1rem;">+500円獲得！ 🏆</strong></div>`; } else { let reason = ''; if (!onPad) reason = '❌ 着陸パッドの外'; else if (vSpeed > 2) reason = `❌ 垂直速度が速すぎる (${vSpeed.toFixed(1)} m/s)`; else if (hSpeed > 1) reason = `❌ 水平速度が速すぎる (${hSpeed.toFixed(1)} m/s)`; else reason = '❌ 着陸失敗'; resultDiv.className = 'landing-result fail'; resultDiv.innerHTML = `💥 失敗 💥<br><span style="font-size:1rem; color:#ff4500;">${reason}</span><div class="sub-text"><strong style="color:#ff4500;">-200円</strong></div>`; } }
+
+// ✅ バージョン付きセーブ
+function saveGame() { 
+    const saveData = { 
+        version: CURRENT_VERSION,
+        channels: game.channels, 
+        activeChannelIndex: game.activeChannelIndex, 
+        money: game.money, 
+        equipment: game.equipment, 
+        week: game.week, 
+        trend: game.trend, 
+        fireEnabled: game.fireEnabled, 
+        currentTheme: game.currentTheme, 
+        unlockedThemes: game.unlockedThemes, 
+        fireCount: game.fireCount, 
+        landingSuccess: game.landingSuccess, 
+        nextVideoBonus: game.nextVideoBonus || 0, 
+        miniGameStats: game.miniGameStats, 
+        subscriberDecayEnabled: game.subscriberDecayEnabled, 
+        seEnabled: game.seEnabled !== undefined ? game.seEnabled : true, 
+        selectedAwardsChannel: game.selectedAwardsChannel || 0 
+    }; 
+    localStorage.setItem('ytlife_save', JSON.stringify(saveData)); 
+}
+
+// ✅ バージョンチェック付きロード（古いデータは自動削除）
+function loadGame() {
+    const saved = localStorage.getItem('ytlife_save');
+    if (saved) {
+        try {
+            const data = JSON.parse(saved);
+            
+            // ✅ バージョン不一致時は自動削除して初期画面に戻す
+            if (data.version !== CURRENT_VERSION) {
+                console.log(`古いセーブデータ（${data.version || '不明'}）を検出。初期化します...`);
+                localStorage.removeItem('ytlife_save');
+                // 初期画面のまま（enterGame()を呼ばない）
+                return;
+            }
+            
+            if (data.channels && data.channels.length > 0) {
+                game.channels = data.channels || []; 
+                game.activeChannelIndex = data.activeChannelIndex || 0; 
+                game.money = data.money !== undefined ? data.money : 2000; 
+                game.equipment = data.equipment || {}; 
+                game.week = data.week || 1; 
+                game.trend = data.trend || null; 
+                game.fireEnabled = data.fireEnabled !== undefined ? data.fireEnabled : false; 
+                game.currentTheme = data.currentTheme || 'pink'; 
+                game.unlockedThemes = data.unlockedThemes || ['pink','blue','green','purple','orange']; 
+                game.fireCount = data.fireCount || 0; 
+                game.landingSuccess = data.landingSuccess || 0; 
+                game.nextVideoBonus = data.nextVideoBonus || 0; 
+                game.miniGameStats = data.miniGameStats || { jankenWins: 0, reflexBest: null, landingSuccess: 0, profit: 0 }; 
+                game.subscriberDecayEnabled = data.subscriberDecayEnabled !== undefined ? data.subscriberDecayEnabled : true; 
+                game.seEnabled = data.seEnabled !== undefined ? data.seEnabled : true; 
+                game.selectedAwardsChannel = data.selectedAwardsChannel || 0;
+                game.channels.forEach((ch) => { 
+                    if (!ch.awards) ch.awards = []; 
+                    if (ch.equipment) { 
+                        Object.keys(ch.equipment).forEach(key => { 
+                            game.equipment[key] = Math.max(game.equipment[key] || 0, ch.equipment[key] || 0); 
+                        }); 
+                        delete ch.equipment; 
+                    } 
+                });
+                if (game.channels[0] && game.channels[0].icon) game._tempIcon = game.channels[0].icon;
+                enterGame();
+            } else if (data.channelName) {
+                game.channels = [{ name: data.channelName, icon: data.channelIcon || '🎮', subs: data.subs || 0, totalViews: data.totalViews || 0, posts: data.posts || data.videos || [], isSub: false, awards: [] }];
+                game.activeChannelIndex = 0; 
+                game.money = data.money !== undefined ? data.money : 2000; 
+                game.equipment = data.equipment || {}; 
+                game.week = data.week || 1; 
+                game.trend = data.trend || null; 
+                game.fireEnabled = data.fireEnabled !== undefined ? data.fireEnabled : false; 
+                game.currentTheme = data.currentTheme || 'pink'; 
+                game.unlockedThemes = data.unlockedThemes || ['pink','blue','green','purple','orange']; 
+                game.fireCount = data.fireCount || 0; 
+                game.landingSuccess = data.landingSuccess || 0; 
+                game.nextVideoBonus = data.nextVideoBonus || 0; 
+                game.miniGameStats = data.miniGameStats || { jankenWins: 0, reflexBest: null, landingSuccess: 0, profit: 0 }; 
+                game.subscriberDecayEnabled = data.subscriberDecayEnabled !== undefined ? data.subscriberDecayEnabled : true; 
+                game.seEnabled = data.seEnabled !== undefined ? data.seEnabled : true; 
+                game.selectedAwardsChannel = 0;
+                if (game.channels[0] && game.channels[0].icon) game._tempIcon = game.channels[0].icon;
+                enterGame();
+            }
+        } catch(e) { 
+            console.error('セーブデータ読み込みエラー:', e); 
+            localStorage.removeItem('ytlife_save');
+        }
+    }
+}
+
+init();
+</script>
+</body>
+</html>
